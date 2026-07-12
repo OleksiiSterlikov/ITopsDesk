@@ -5,6 +5,11 @@
 Phase 0 established the Django foundation and custom user model. Phase 1 should introduce the
 minimum domain foundation needed before Service Desk, asset and software workflows are built.
 
+## Status
+
+In progress. The first implementation slice adds organization, role assignment, location and
+audit primitives with focused tests.
+
 ## Scope
 
 - Add bounded apps for organizations, locations and audit foundations.

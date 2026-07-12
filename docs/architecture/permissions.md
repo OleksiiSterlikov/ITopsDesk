@@ -1,6 +1,25 @@
 # Permissions
 
-The foundation phase establishes Django authentication with a custom user model only.
+The foundation phase established Django authentication with a custom user model.
 
-Business role assignments, organizational scope checks and object-level permissions are planned
-for Phase 1. Until those policies exist, new business views must not expose protected workflows.
+## Phase 1 policy foundation
+
+Business role assignments are explicit records in `apps.organizations.RoleAssignment`.
+Django groups may still support framework permissions later, but they are not the only
+representation of business roles.
+
+Initial role scopes:
+
+- `GLOBAL`.
+- `ORGANIZATION_UNIT`.
+- `TEAM`.
+
+Policy helpers in `apps.organizations.policies` enforce active role checks and organization
+ancestor scope checks. New business views must call server-side policies before exposing protected
+workflows.
+
+## Current limitations
+
+- Object-level permissions for tickets, assets, software and work orders are not implemented yet.
+- UI button visibility must not be treated as authorization.
+- Sensitive field-level permissions are planned for later domain phases.

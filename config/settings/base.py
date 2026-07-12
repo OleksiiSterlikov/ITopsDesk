@@ -53,6 +53,9 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "apps.accounts",
+    "apps.audit",
+    "apps.organizations",
+    "apps.locations",
 ]
 
 MIDDLEWARE = [
