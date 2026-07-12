@@ -24,6 +24,8 @@ Implemented audit entity:
 
 - `AuditEvent` for append-only audit records.
 
+Read selectors provide immutable tree nodes for organization units and structured locations.
+
 Future phases will add the business domains in the approved order:
 
 1. Organizations, roles and locations.

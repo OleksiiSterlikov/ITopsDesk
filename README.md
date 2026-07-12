@@ -40,6 +40,12 @@ Health check:
 curl http://localhost:8000/health/
 ```
 
+Seed local demo reference data:
+
+```bash
+python manage.py seed_demo_data
+```
+
 ## Checks
 
 The Makefile is the stable command interface:

@@ -10,6 +10,9 @@ minimum domain foundation needed before Service Desk, asset and software workflo
 In progress. The first implementation slice adds organization, role assignment, location and
 audit primitives with focused tests.
 
+Pre-Phase 2 preparation adds role revoke/expire services, audited organization/location updates,
+correlation identifiers, tree selectors, local demo data and a permission matrix.
+
 ## Scope
 
 - Add bounded apps for organizations, locations and audit foundations.

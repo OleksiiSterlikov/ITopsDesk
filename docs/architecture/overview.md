@@ -22,3 +22,9 @@ authorization in policies or permissions, and request orchestration in views/API
 Phase 1 business authorization helpers start in `apps.organizations.policies`; role mutation
 use cases start in `apps.organizations.services` and record audit events through
 `apps.audit.services`.
+
+Request correlation IDs are handled by `apps.audit.middleware.CorrelationIdMiddleware` and are
+included in audit events when service calls run during a request.
+
+Tree-shaped reads for organization units and locations live in selectors, and the local
+`seed_demo_data` management command creates a small idempotent dataset for early manual testing.

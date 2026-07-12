@@ -18,6 +18,8 @@ Policy helpers in `apps.organizations.policies` enforce active role checks and o
 ancestor scope checks. New business views must call server-side policies before exposing protected
 workflows.
 
+See `docs/architecture/permission-matrix.md` for the starting role matrix used before Phase 2.
+
 ## Current limitations
 
 - Object-level permissions for tickets, assets, software and work orders are not implemented yet.
