@@ -56,7 +56,11 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.organizations",
     "apps.locations",
+    "apps.notifications",
+    "apps.service_desk",
 ]
+
+DEFAULT_FROM_EMAIL = env("DJANGO_DEFAULT_FROM_EMAIL", "itopsdesk@example.local")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

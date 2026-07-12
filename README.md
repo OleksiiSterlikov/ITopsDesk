@@ -2,12 +2,16 @@
 
 ITOps Desk is an internal IT Service and Asset Management platform.
 
-This repository currently contains the Phase 0 foundation only: Django project wiring,
-the initial custom user model, PostgreSQL/Redis/Celery configuration, Docker Compose,
-pytest/Ruff/mypy/pre-commit tooling and CI checks.
+This repository contains the foundation for a modular Django monolith:
+Django project wiring, the initial custom user model, PostgreSQL/Redis/Celery configuration,
+Docker Compose, pytest/Ruff/mypy/pre-commit tooling and CI checks.
 
-Business modules for Service Desk, assets, software inventory, work management and reporting are
-not implemented yet.
+Phase 1 added organizations, roles, locations and audit primitives. Phase 2 adds the initial
+Service Desk backend foundation: ticket reference data, queues, tickets, comments, attachments,
+assignments, SLA events, ticket history, notifications, selectors and policy helpers.
+
+Asset inventory, software inventory, work management, reporting and full user-facing Service Desk
+screens are not implemented yet.
 
 ## Local development
 
@@ -44,6 +48,7 @@ Seed local demo reference data:
 
 ```bash
 python manage.py seed_demo_data
+python manage.py seed_service_desk_reference_data
 ```
 
 ## Checks
@@ -69,5 +74,6 @@ PYTHON=.venv/bin/python make test
 ## Documentation
 
 - `docs/plans/0001-bootstrap.md` records the Phase 0 implementation plan.
+- `docs/plans/0003-service-desk.md` records the Phase 2 Service Desk foundation plan.
 - `docs/architecture/` contains foundation architecture notes.
 - `docs/operations/` contains initial deployment, backup and monitoring notes.

@@ -7,10 +7,10 @@ minimum domain foundation needed before Service Desk, asset and software workflo
 
 ## Status
 
-In progress. The first implementation slice adds organization, role assignment, location and
+Implemented. The first implementation slice added organization, role assignment, location and
 audit primitives with focused tests.
 
-Pre-Phase 2 preparation adds role revoke/expire services, audited organization/location updates,
+Pre-Phase 2 preparation added role revoke/expire services, audited organization/location updates,
 correlation identifiers, tree selectors, local demo data and a permission matrix.
 
 ## Scope

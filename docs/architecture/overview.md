@@ -11,6 +11,9 @@ internal APIs added only where they support documented workflows.
   business role assignments.
 - `apps.locations` contains the structured site/building/floor/room/rack hierarchy.
 - `apps.audit` contains append-only audit event primitives.
+- `apps.service_desk` contains the initial ticket, queue, SLA and ticket-history backend.
+- `apps.notifications` contains retry-safe in-app/email notification records and Celery delivery
+  hooks.
 - PostgreSQL is the default database for local Docker and production environments.
 - Redis is configured for cache and Celery broker/result backend usage.
 
@@ -28,3 +31,11 @@ included in audit events when service calls run during a request.
 
 Tree-shaped reads for organization units and locations live in selectors, and the local
 `seed_demo_data` management command creates a small idempotent dataset for early manual testing.
+
+Service Desk workflow changes live in `apps.service_desk.services`. Ticket status changes,
+assignment changes, comments and attachments should go through that service layer so ticket
+history, audit events, SLA events and notifications stay consistent.
+
+Permission-filtered Service Desk reads start in `apps.service_desk.selectors`, and authorization
+helpers start in `apps.service_desk.policies`. The local `seed_service_desk_reference_data`
+management command creates idempotent ticket statuses, priorities and starter categories.

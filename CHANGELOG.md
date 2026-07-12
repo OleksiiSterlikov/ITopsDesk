@@ -4,6 +4,8 @@ All notable user-visible changes will be documented in this file.
 
 ## Unreleased
 
+- Added the Phase 2 Service Desk backend foundation with tickets, queues, comments, attachments,
+  assignments, SLA events, ticket history and notification primitives.
 - Added Phase 1 hardening helpers, selectors, correlation IDs, demo seed data and a permission matrix.
 - Started Phase 1 with organization, location and audit foundation models.
 - Added the initial Django repository foundation.
