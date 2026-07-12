@@ -1,0 +1,21 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: bash -c 'if [ -x .venv/bin/python ]; then py=.venv/bin/python; else py=python3; fi; exec "$py" -m ruff format "$@"' --
+        language: system
+        exclude: ^apps/.*/migrations/
+        types_or: [python, pyi]
+      - id: ruff-check
+        name: ruff check
+        entry: bash -c 'if [ -x .venv/bin/python ]; then py=.venv/bin/python; else py=python3; fi; exec "$py" -m ruff check --fix "$@"' --
+        language: system
+        exclude: ^apps/.*/migrations/
+        types_or: [python, pyi]
+      - id: mypy
+        name: mypy
+        entry: bash -c 'if [ -x .venv/bin/python ]; then py=.venv/bin/python; else py=python3; fi; exec "$py" -m mypy "$@"' --
+        language: system
+        pass_filenames: false
+        args: ["."]

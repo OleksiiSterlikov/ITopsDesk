@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: itopsdesk
+          POSTGRES_USER: itopsdesk
+          POSTGRES_PASSWORD: itopsdesk-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U itopsdesk -d itopsdesk"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      CELERY_BROKER_URL: redis://localhost:6379/1
+      CELERY_RESULT_BACKEND: redis://localhost:6379/2
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DJANGO_SECRET_KEY: ci-only-secret-key-not-for-production
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DJANGO_TEST_DATABASE: postgres
+      POSTGRES_DB: itopsdesk
+      POSTGRES_HOST: localhost
+      POSTGRES_PASSWORD: itopsdesk-ci
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: itopsdesk
+      REDIS_URL: redis://localhost:6379/0
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Lint
+        run: make lint
+
+      - name: Type check
+        run: make typecheck
+
+      - name: Test
+        run: make test
+
+      - name: Check migrations
+        run: make migrations-check
+
+      - name: Security check
+        run: make security-check
