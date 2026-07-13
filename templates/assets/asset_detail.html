@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ asset.inventory_number|default:asset.public_id }} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <div>
+      <h1>{{ asset.inventory_number|default:asset.public_id }}</h1>
+      <div class="muted">{{ asset.category.name }} · {{ asset.manufacturer }} {{ asset.model|default:"" }}</div>
+    </div>
+    <a class="button button--secondary" href="{% url 'assets:asset_list' %}">{% translate "До списку" %}</a>
+  </div>
+
+  <div class="grid grid--two">
+    <section class="panel">
+      <div class="panel__header">{% translate "Картка активу" %}</div>
+      <div class="panel__body">
+        <dl class="meta-list">
+          <div>
+            <dt>{% translate "Статус" %}</dt>
+            <dd><span class="badge">{{ asset.get_lifecycle_status_display }}</span></dd>
+          </div>
+          <div>
+            <dt>{% translate "Стан" %}</dt>
+            <dd>{{ asset.get_condition_display }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Серійний номер" %}</dt>
+            <dd>{{ asset.serial_number|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "QR payload" %}</dt>
+            <dd>{{ asset.qr_payload }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Користувач" %}</dt>
+            <dd>{{ asset.assigned_user|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Відповідальний" %}</dt>
+            <dd>{{ asset.responsible_person|default:asset.responsible_unit|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Кімната" %}</dt>
+            <dd>{{ asset.current_location_room|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Стійка" %}</dt>
+            <dd>{{ asset.current_location_rack|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Hostname" %}</dt>
+            <dd>{{ asset.hostname|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "IP / MAC" %}</dt>
+            <dd>{{ asset.ip_address|default:"-" }} / {{ asset.mac_address|default:"-" }}</dd>
+          </div>
+        </dl>
+        {% if asset.notes %}
+          <h2>{% translate "Нотатки" %}</h2>
+          <p>{{ asset.notes|linebreaksbr }}</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <aside>
+      {% if can_manage %}
+        <form class="panel" method="post" action="{% url 'assets:asset_assign' asset.pk %}">
+          <div class="panel__header">{% translate "Призначення" %}</div>
+          <div class="panel__body">
+            {% csrf_token %}
+            {% include "service_desk/_form_fields.html" with form=assignment_form %}
+            <button class="button" type="submit">{% translate "Призначити" %}</button>
+          </div>
+        </form>
+
+        <form class="panel" method="post" action="{% url 'assets:asset_move' asset.pk %}">
+          <div class="panel__header">{% translate "Переміщення" %}</div>
+          <div class="panel__body">
+            {% csrf_token %}
+            {% include "service_desk/_form_fields.html" with form=move_form %}
+            <button class="button" type="submit">{% translate "Перемістити" %}</button>
+          </div>
+        </form>
+
+        <form class="panel" method="post" action="{% url 'assets:asset_status_change' asset.pk %}">
+          <div class="panel__header">{% translate "Статус" %}</div>
+          <div class="panel__body">
+            {% csrf_token %}
+            {% include "service_desk/_form_fields.html" with form=status_form %}
+            <button class="button" type="submit">{% translate "Оновити" %}</button>
+          </div>
+        </form>
+      {% endif %}
+    </aside>
+  </div>
+
+  <div class="grid grid--two">
+    <section class="panel">
+      <div class="panel__header">{% translate "Ідентифікатори" %}</div>
+      <div class="panel__body">
+        <ul>
+          {% for identifier in asset.identifiers.all %}
+            <li>{{ identifier.get_identifier_type_display }}: {{ identifier.value }}</li>
+          {% empty %}
+            <li class="muted">{% translate "Ідентифікаторів немає." %}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">{% translate "Заявки" %}</div>
+      <div class="panel__body">
+        <ul>
+          {% for link in asset.ticket_links.all %}
+            <li>
+              <a href="{% url 'service_desk:ticket_detail' link.ticket.pk %}">{{ link.ticket.number }}</a>
+              <span class="muted">{{ link.get_link_type_display }}</span>
+            </li>
+          {% empty %}
+            <li class="muted">{% translate "Пов'язаних заявок немає." %}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% if can_manage %}
+        <form class="panel__body" method="post" action="{% url 'assets:asset_ticket_link' asset.pk %}">
+          {% csrf_token %}
+          {% include "service_desk/_form_fields.html" with form=ticket_link_form %}
+          <button class="button" type="submit">{% translate "Пов'язати заявку" %}</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="grid grid--two">
+    <section class="panel">
+      <div class="panel__header">{% translate "Вкладення" %}</div>
+      <div class="panel__body">
+        <ul>
+          {% for attachment in asset.attachments.all %}
+            <li>
+              <a href="{% url 'assets:asset_attachment_download' asset.pk attachment.pk %}">{{ attachment.original_filename }}</a>
+              <span class="muted">{{ attachment.created_at|date:"Y-m-d H:i" }}</span>
+            </li>
+          {% empty %}
+            <li class="muted">{% translate "Файлів поки немає." %}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% if can_manage %}
+        <form class="panel__body" method="post" enctype="multipart/form-data" action="{% url 'assets:asset_attachment_upload' asset.pk %}">
+          {% csrf_token %}
+          {% include "service_desk/_form_fields.html" with form=attachment_form %}
+          <button class="button" type="submit">{% translate "Додати файл" %}</button>
+        </form>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">{% translate "Історія статусів" %}</div>
+      <div class="panel__body timeline">
+        {% for event in asset.status_history.all %}
+          <article class="timeline-item">
+            <strong>{{ event.previous_status|default:"-" }} → {{ event.new_status }}</strong>
+            <span class="muted">{{ event.created_at|date:"Y-m-d H:i" }}</span>
+            {% if event.reason %}<p>{{ event.reason }}</p>{% endif %}
+          </article>
+        {% empty %}
+          <p class="muted">{% translate "Історія статусів порожня." %}</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel__header">{% translate "Переміщення" %}</div>
+    <div class="panel__body timeline">
+      {% for movement in asset.movements.all %}
+        <article class="timeline-item">
+          <strong>{{ movement.from_location_room|default:"-" }} → {{ movement.to_location_room|default:"-" }}</strong>
+          <span class="muted">{{ movement.created_at|date:"Y-m-d H:i" }}</span>
+          {% if movement.reason %}<p>{{ movement.reason }}</p>{% endif %}
+        </article>
+      {% empty %}
+        <p class="muted">{% translate "Переміщень поки немає." %}</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

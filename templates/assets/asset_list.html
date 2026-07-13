@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Активи" %} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <h1>{% translate "Активи" %}</h1>
+    {% if can_create %}
+      <a class="button" href="{% url 'assets:asset_create' %}">{% translate "Новий актив" %}</a>
+    {% endif %}
+  </div>
+
+  <form class="panel" method="get">
+    <div class="panel__body toolbar">
+      <div class="form-row">
+        <label for="q">{% translate "Пошук" %}</label>
+        <input id="q" name="q" value="{{ query }}" type="search">
+      </div>
+      <div class="form-row">
+        <label for="status">{% translate "Статус" %}</label>
+        <select id="status" name="status">
+          <option value="">{% translate "Усі" %}</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="category">{% translate "Категорія" %}</label>
+        <select id="category" name="category">
+          <option value="">{% translate "Усі" %}</option>
+          {% for category in categories %}
+            <option value="{{ category.pk }}" {% if selected_category == category.pk|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="button button--secondary" type="submit">{% translate "Застосувати" %}</button>
+    </div>
+  </form>
+
+  <div class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{% translate "Інв. номер" %}</th>
+            <th>{% translate "Категорія" %}</th>
+            <th>{% translate "Модель" %}</th>
+            <th>{% translate "Серійний" %}</th>
+            <th>{% translate "Статус" %}</th>
+            <th>{% translate "Користувач" %}</th>
+            <th>{% translate "Локація" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for asset in assets %}
+            <tr>
+              <td><a href="{% url 'assets:asset_detail' asset.pk %}">{{ asset.inventory_number|default:asset.public_id }}</a></td>
+              <td>{{ asset.category.name }}</td>
+              <td>{{ asset.model|default:"-" }}</td>
+              <td>{{ asset.serial_number|default:"-" }}</td>
+              <td><span class="badge">{{ asset.get_lifecycle_status_display }}</span></td>
+              <td>{{ asset.assigned_user|default:"-" }}</td>
+              <td>{{ asset.current_location_rack|default:asset.current_location_room|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7">{% translate "Активів не знайдено." %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

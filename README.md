@@ -13,8 +13,11 @@ assignments, SLA events, ticket history, notifications, selectors and policy hel
 The Service Desk module also has a first server-rendered workflow for ticket list, detail,
 creation, assignment, comments, status changes and protected attachment downloads.
 
-Asset inventory, software inventory, work management, reporting and advanced Service Desk
-dashboards are not implemented yet.
+Phase 3 adds the initial Asset inventory foundation: categories, manufacturers, models, asset
+cards, identifiers, assignment and movement history, lifecycle status history, protected
+attachments, asset-to-ticket links, selectors and policy helpers.
+
+Software inventory, work management, reporting and advanced dashboards are not implemented yet.
 
 ## Local development
 
@@ -53,11 +56,18 @@ Service Desk:
 http://localhost:8000/service-desk/tickets/
 ```
 
+Asset inventory:
+
+```text
+http://localhost:8000/assets/
+```
+
 Seed local demo reference data:
 
 ```bash
 python manage.py seed_demo_data
 python manage.py seed_service_desk_reference_data
+python manage.py seed_asset_reference_data
 ```
 
 ## Checks

@@ -20,6 +20,7 @@ urlpatterns = [
         name="logout",
     ),
     path("admin/", admin.site.urls),
+    path("assets/", include("apps.assets.urls")),
     path("health/", health, name="health"),
     path("service-desk/", include("apps.service_desk.urls")),
 ]

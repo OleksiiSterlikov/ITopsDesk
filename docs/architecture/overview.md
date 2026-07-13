@@ -14,7 +14,10 @@ internal APIs added only where they support documented workflows.
 - `apps.service_desk` contains the initial ticket, queue, SLA and ticket-history backend.
 - `apps.notifications` contains retry-safe in-app/email notification records and Celery delivery
   hooks.
+- `apps.assets` contains the initial asset inventory backend, history workflows, policies and
+  protected attachment handling.
 - `templates/service_desk/` contains the first server-rendered Service Desk workflow screens.
+- `templates/assets/` contains the first server-rendered asset inventory workflow screens.
 - `static/css/app.css` contains the local UI styling without external CDN dependencies.
 - PostgreSQL is the default database for local Docker and production environments.
 - Redis is configured for cache and Celery broker/result backend usage.
@@ -44,3 +47,14 @@ management command creates idempotent ticket statuses, priorities and starter ca
 
 Service Desk views are routed under `/service-desk/tickets/`. They orchestrate forms, selectors,
 policies and service calls; they must not contain domain workflow rules that belong in services.
+
+Asset inventory workflow changes live in `apps.assets.services`. Asset creation, assignment,
+movement, lifecycle status changes, attachment uploads and ticket links should go through that
+service layer so movement/status history and audit events stay consistent.
+
+Permission-filtered asset reads start in `apps.assets.selectors`, and authorization helpers start
+in `apps.assets.policies`. The local `seed_asset_reference_data` management command creates
+idempotent asset categories, manufacturers and starter models.
+
+Asset views are routed under `/assets/`. They orchestrate forms, selectors, policies and service
+calls; protected attachment downloads perform object-level checks before serving media.

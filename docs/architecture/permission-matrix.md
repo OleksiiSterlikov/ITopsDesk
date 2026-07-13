@@ -1,19 +1,19 @@
 # Permission matrix
 
-This matrix is the Phase 2 starting point for server-side policies. It must be refined as each
+This matrix is the Phase 3 starting point for server-side policies. It must be refined as each
 business module is implemented.
 
-| Role | Organization data | Location data | Audit data | Phase 2 Service Desk intent |
-| --- | --- | --- | --- | --- |
-| `REQUESTER` | Read own profile only | Read active locations for request context | No direct access | Create and view own tickets |
-| `TECHNICIAN` | Read scoped teams and units | Read scoped active locations | No direct access | Work assigned queues and tickets |
-| `ENGINEER` | Read scoped teams and units | Read scoped active locations | No direct access | Handle escalated work and linked assets |
-| `TEAM_LEAD` | Manage scoped units and team assignments | Manage scoped operational locations | Read scoped operational history when approved | Manage team queue and assignments |
-| `ASSET_MANAGER` | Read scoped units | Read and maintain asset-related locations | Read asset-related history when approved | Link assets to tickets |
-| `SOFTWARE_MANAGER` | Read scoped units | Read software-relevant locations | Read software-related history when approved | Link software/license work to tickets |
-| `SERVICE_DESK_MANAGER` | Read service desk scope | Read active service desk locations | Read service desk history when approved | Manage queues, categories, SLA and assignments |
-| `AUDITOR` | Read approved datasets | Read approved datasets | Read audit events; no mutation | Review tickets and operational history |
-| `SYSTEM_ADMIN` | Manage configuration and role assignments | Manage reference locations | No audit mutation through ordinary admin | Configure system-level settings |
+| Role | Organization data | Location data | Audit data | Service Desk intent | Asset intent |
+| --- | --- | --- | --- | --- | --- |
+| `REQUESTER` | Read own profile only | Read active locations for request context | No direct access | Create and view own tickets | View assigned or responsible assets |
+| `TECHNICIAN` | Read scoped teams and units | Read scoped active locations | No direct access | Work assigned queues and tickets | View assigned or responsible assets |
+| `ENGINEER` | Read scoped teams and units | Read scoped active locations | No direct access | Handle escalated work and linked assets | View assigned or responsible assets |
+| `TEAM_LEAD` | Manage scoped units and team assignments | Manage scoped operational locations | Read scoped operational history when approved | Manage team queue and assignments | View assigned or responsible assets |
+| `ASSET_MANAGER` | Read scoped units | Read and maintain asset-related locations | Read asset-related history when approved | Link assets to tickets | Create, assign, move and maintain scoped assets |
+| `SOFTWARE_MANAGER` | Read scoped units | Read software-relevant locations | Read software-related history when approved | Link software/license work to tickets | View assigned or responsible assets |
+| `SERVICE_DESK_MANAGER` | Read service desk scope | Read active service desk locations | Read service desk history when approved | Manage queues, categories, SLA and assignments | View assigned or responsible assets |
+| `AUDITOR` | Read approved datasets | Read approved datasets | Read audit events; no mutation | Review tickets and operational history | Read approved scoped asset datasets |
+| `SYSTEM_ADMIN` | Manage configuration and role assignments | Manage reference locations | No audit mutation through ordinary admin | Configure system-level settings | Create and maintain assets through approved workflows |
 
 ## Enforcement rules
 
@@ -36,10 +36,22 @@ business module is implemented.
 - Ticket comments, attachments, SLA events and notifications are created through service-layer
   workflows.
 
+## Phase 3 policy checkpoints
+
+- Asset creation is restricted to asset managers or system administrators.
+- Asset visibility combines direct assignment, responsible person and asset manager/auditor
+  organization-unit scope.
+- Asset mutation is restricted to system administrators or scoped asset managers.
+- Asset creation, assignment, movement, status changes, attachment uploads and ticket links record
+  audit events.
+- Asset attachment downloads require object-level visibility and are not exposed as predictable
+  public media URLs.
+
 ## Remaining permission work
 
-- Protected attachment downloads exist for the first Service Desk UI slice; any future media
+- Protected attachment downloads exist for Service Desk and Asset UI slices; any future media
   surface must keep object-level checks.
 - Future ticket API views must call `apps.service_desk.policies` and
   `apps.service_desk.selectors`.
+- Future asset API views must call `apps.assets.policies` and `apps.assets.selectors`.
 - Field-level permissions for sensitive data are still planned for later phases.

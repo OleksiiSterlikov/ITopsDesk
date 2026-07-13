@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "apps.accounts",
     "apps.audit",
+    "apps.assets",
     "apps.organizations",
     "apps.locations",
     "apps.notifications",

@@ -64,11 +64,37 @@ NEW -> TRIAGED -> ASSIGNED -> IN_PROGRESS -> WAITING_FOR_USER | WAITING_FOR_VEND
 
 Exceptional states are `CANCELLED` and `REOPENED`.
 
+## Phase 3 Asset inventory foundation
+
+Implemented asset inventory entities:
+
+- `AssetCategory`.
+- `Manufacturer`.
+- `AssetModel`.
+- `Asset`.
+- `AssetIdentifier`.
+- `AssetAssignment`.
+- `AssetMovement`.
+- `AssetStatusHistory`.
+- `AssetAttachment`.
+- `AssetRelation`.
+- `AssetTicketLink`.
+
+Asset creation, assignment, movement, lifecycle status changes, attachment upload and ticket
+linking are service-layer workflows. These services preserve assignment, movement and status
+history and record audit events for critical changes.
+
+Inventory numbers are unique when present. Serial numbers and other identifiers are normalized for
+duplicate checks. QR payloads use the asset `public_id`, which is a stable non-secret UUID and does
+not expose asset details directly.
+
+The first server-rendered asset UI uses policy-filtered selectors for list/detail screens and
+protected attachment download checks.
+
 Future phases will add the remaining business domains in the approved order:
 
-1. Asset inventory.
-2. Software asset management.
-3. Work management.
-4. Reporting and controlled exchange.
+1. Software asset management.
+2. Work management.
+3. Reporting and controlled exchange.
 
-Asset, software, work management and reporting models are not implemented yet.
+Software, work management and reporting models are not implemented yet.

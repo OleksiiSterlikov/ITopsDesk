@@ -4,6 +4,9 @@ All notable user-visible changes will be documented in this file.
 
 ## Unreleased
 
+- Added the Phase 3 asset inventory foundation with asset cards, identifiers, assignment and
+  movement history, status history, protected attachments, ticket links and server-rendered asset
+  workflows.
 - Added the first server-rendered Service Desk screens and protected attachment downloads.
 - Added the Phase 3 asset inventory implementation plan.
 - Added the Phase 2 Service Desk backend foundation with tickets, queues, comments, attachments,

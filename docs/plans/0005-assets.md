@@ -5,6 +5,17 @@
 Phase 3 will introduce equipment and asset inventory after the Service Desk backend and minimal
 usable UI slice are in place.
 
+## Status
+
+Implemented as the first asset inventory foundation:
+
+- `apps.assets` bounded Django app with models, admin, services, selectors, policies and views.
+- Initial server-rendered asset list, detail, create, assignment, movement, status, attachment and
+  ticket-link workflows.
+- Protected asset attachment downloads with object-level authorization.
+- Idempotent `seed_asset_reference_data` command for local reference data.
+- Focused model, service, policy, selector and view tests.
+
 ## Scope
 
 - Add the `apps.assets` bounded app.
@@ -24,15 +35,15 @@ usable UI slice are in place.
 
 ## Implementation steps
 
-1. Create `apps.assets` and add the initial asset plan/status documentation.
-2. Implement reference models: `AssetCategory`, `Manufacturer`, `AssetModel`.
+1. Create `apps.assets` and add the initial asset plan/status documentation. Done.
+2. Implement reference models: `AssetCategory`, `Manufacturer`, `AssetModel`. Done.
 3. Implement `Asset`, `AssetIdentifier`, `AssetAssignment`, `AssetMovement`,
-   `AssetStatusHistory`, `AssetAttachment` and `AssetRelation`.
-4. Add service functions for create, assign, move and status-change workflows.
-5. Add policy helpers for asset managers, responsible users and scoped read access.
-6. Add selectors for asset list/detail screens with search-ready fields.
-7. Add model, service, permission and history tests.
-8. Update architecture, domain model, permissions and changelog.
+   `AssetStatusHistory`, `AssetAttachment` and `AssetRelation`. Done.
+4. Add service functions for create, assign, move and status-change workflows. Done.
+5. Add policy helpers for asset managers, responsible users and scoped read access. Done.
+6. Add selectors for asset list/detail screens with search-ready fields. Done.
+7. Add model, service, permission and history tests. Done.
+8. Update architecture, domain model, permissions and changelog. Done.
 
 ## Validation
 
@@ -49,3 +60,7 @@ usable UI slice are in place.
 - Inventory numbers must be unique when present.
 - Serial numbers should be normalized and checked for likely duplicates.
 - Purchase cost and other sensitive fields require explicit field-level permission decisions.
+- Phase 3 stores QR payloads as non-secret stable UUID values; printable labels can build on this
+  later.
+- Phase 3 does not yet implement import/export, advanced saved filters or field-level masking for
+  purchase cost.
