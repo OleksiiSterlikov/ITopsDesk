@@ -1,0 +1,31 @@
+{% load i18n static %}
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% translate "ITOps Desk" %}{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="app-header__inner">
+        <a class="app-brand" href="{% url 'service_desk:ticket_list' %}">{% translate "ITOps Desk" %}</a>
+        <nav class="app-nav" aria-label="{% translate 'Основна навігація' %}">
+          <a href="{% url 'service_desk:ticket_list' %}">{% translate "Заявки" %}</a>
+          <a href="/admin/">{% translate "Адміністрування" %}</a>
+        </nav>
+      </div>
+    </header>
+    <main class="app-main">
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+            <div class="message">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>

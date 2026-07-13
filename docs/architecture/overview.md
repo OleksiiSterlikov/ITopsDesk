@@ -14,6 +14,8 @@ internal APIs added only where they support documented workflows.
 - `apps.service_desk` contains the initial ticket, queue, SLA and ticket-history backend.
 - `apps.notifications` contains retry-safe in-app/email notification records and Celery delivery
   hooks.
+- `templates/service_desk/` contains the first server-rendered Service Desk workflow screens.
+- `static/css/app.css` contains the local UI styling without external CDN dependencies.
 - PostgreSQL is the default database for local Docker and production environments.
 - Redis is configured for cache and Celery broker/result backend usage.
 
@@ -39,3 +41,6 @@ history, audit events, SLA events and notifications stay consistent.
 Permission-filtered Service Desk reads start in `apps.service_desk.selectors`, and authorization
 helpers start in `apps.service_desk.policies`. The local `seed_service_desk_reference_data`
 management command creates idempotent ticket statuses, priorities and starter categories.
+
+Service Desk views are routed under `/service-desk/tickets/`. They orchestrate forms, selectors,
+policies and service calls; they must not contain domain workflow rules that belong in services.

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ ticket.number }} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <div>
+      <h1>{{ ticket.number }}</h1>
+      <div class="muted">{{ ticket.title }}</div>
+    </div>
+    <a class="button button--secondary" href="{% url 'service_desk:ticket_list' %}">{% translate "До списку" %}</a>
+  </div>
+
+  <div class="grid grid--two">
+    <section class="panel">
+      <div class="panel__header">{% translate "Деталі" %}</div>
+      <div class="panel__body">
+        <dl class="meta-list">
+          <div>
+            <dt>{% translate "Статус" %}</dt>
+            <dd><span class="badge">{{ ticket.status.name }}</span></dd>
+          </div>
+          <div>
+            <dt>{% translate "Пріоритет" %}</dt>
+            <dd>{{ ticket.priority.name }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Заявник" %}</dt>
+            <dd>{{ ticket.requester }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Виконавець" %}</dt>
+            <dd>{{ ticket.assigned_to|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Черга" %}</dt>
+            <dd>{{ ticket.queue|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Підрозділ" %}</dt>
+            <dd>{{ ticket.organization_unit|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Перша відповідь до" %}</dt>
+            <dd>{{ ticket.first_response_due_at|date:"Y-m-d H:i"|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Вирішення до" %}</dt>
+            <dd>{{ ticket.resolution_due_at|date:"Y-m-d H:i"|default:"-" }}</dd>
+          </div>
+        </dl>
+        <h2>{% translate "Опис" %}</h2>
+        <p>{{ ticket.description|linebreaksbr }}</p>
+      </div>
+    </section>
+
+    <aside>
+      {% if can_assign %}
+        <form class="panel" method="post" action="{% url 'service_desk:ticket_assign' ticket.pk %}">
+          <div class="panel__header">{% translate "Призначення" %}</div>
+          <div class="panel__body">
+            {% csrf_token %}
+            {% include "service_desk/_form_fields.html" with form=assignment_form %}
+            <button class="button" type="submit">{% translate "Призначити" %}</button>
+          </div>
+        </form>
+      {% endif %}
+
+      {% if can_work %}
+        <form class="panel" method="post" action="{% url 'service_desk:ticket_status_change' ticket.pk %}">
+          <div class="panel__header">{% translate "Статус" %}</div>
+          <div class="panel__body">
+            {% csrf_token %}
+            {% include "service_desk/_form_fields.html" with form=status_form %}
+            <button class="button" type="submit">{% translate "Оновити" %}</button>
+          </div>
+        </form>
+      {% endif %}
+    </aside>
+  </div>
+
+  <div class="grid grid--two">
+    <section class="panel">
+      <div class="panel__header">{% translate "Коментарі" %}</div>
+      <div class="panel__body timeline">
+        {% for comment in ticket.comments.all %}
+          <article class="timeline-item">
+            <strong>{{ comment.author }}</strong>
+            <span class="muted">{{ comment.created_at|date:"Y-m-d H:i" }}</span>
+            {% if comment.is_internal %}<span class="badge">{% translate "Внутрішній" %}</span>{% endif %}
+            <p>{{ comment.body|linebreaksbr }}</p>
+          </article>
+        {% empty %}
+          <p class="muted">{% translate "Коментарів поки немає." %}</p>
+        {% endfor %}
+      </div>
+      <form class="panel__body" method="post" action="{% url 'service_desk:ticket_comment' ticket.pk %}">
+        {% csrf_token %}
+        {% include "service_desk/_form_fields.html" with form=comment_form %}
+        <button class="button" type="submit">{% translate "Додати коментар" %}</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">{% translate "Вкладення" %}</div>
+      <div class="panel__body">
+        <ul>
+          {% for attachment in ticket.attachments.all %}
+            <li>
+              <a href="{% url 'service_desk:ticket_attachment_download' ticket.pk attachment.pk %}">{{ attachment.original_filename }}</a>
+              <span class="muted">{{ attachment.created_at|date:"Y-m-d H:i" }}</span>
+            </li>
+          {% empty %}
+            <li class="muted">{% translate "Файлів поки немає." %}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <form class="panel__body" method="post" enctype="multipart/form-data" action="{% url 'service_desk:ticket_attachment_upload' ticket.pk %}">
+        {% csrf_token %}
+        {% include "service_desk/_form_fields.html" with form=attachment_form %}
+        <button class="button" type="submit">{% translate "Додати файл" %}</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel__header">{% translate "Історія" %}</div>
+    <div class="panel__body timeline">
+      {% for event in ticket.history.all %}
+        <article class="timeline-item">
+          <strong>{{ event.event_type }}</strong>
+          <span class="muted">{{ event.created_at|date:"Y-m-d H:i" }}</span>
+          <div>{{ event.actor|default:"-" }}</div>
+          {% if event.reason %}<p>{{ event.reason }}</p>{% endif %}
+        </article>
+      {% empty %}
+        <p class="muted">{% translate "Історія порожня." %}</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

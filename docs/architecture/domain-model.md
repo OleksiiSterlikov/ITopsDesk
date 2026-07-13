@@ -51,6 +51,10 @@ Ticket status changes are controlled by `apps.service_desk.services.change_ticke
 Ticket creation, assignment, comments and attachments are also service-layer workflows so audit
 events, ticket history, SLA events and notifications are created consistently.
 
+The first server-rendered Service Desk UI uses these services and policy-filtered selectors for
+ticket list, detail, create, assignment, comments, status changes and protected attachment
+downloads.
+
 The initial ticket workflow is:
 
 ```text

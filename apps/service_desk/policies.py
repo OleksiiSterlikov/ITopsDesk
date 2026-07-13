@@ -25,6 +25,19 @@ def can_view_ticket(user: User | AnonymousUser, ticket: Ticket) -> bool:
         return True
     if ticket.queue is not None and _has_service_desk_scope(user, ticket.queue):
         return True
+    if ticket.organization_unit is not None and (
+        has_business_role(
+            user,
+            RoleAssignment.BusinessRole.SERVICE_DESK_MANAGER,
+            organization_unit=ticket.organization_unit,
+        )
+        or has_business_role(
+            user,
+            RoleAssignment.BusinessRole.TEAM_LEAD,
+            organization_unit=ticket.organization_unit,
+        )
+    ):
+        return True
     if ticket.assigned_team is not None and has_business_role(
         user,
         RoleAssignment.BusinessRole.TEAM_LEAD,
@@ -46,6 +59,10 @@ def can_assign_ticket(user: User | AnonymousUser, ticket: Ticket) -> bool:
         return has_business_role(
             user,
             RoleAssignment.BusinessRole.TEAM_LEAD,
+            organization_unit=ticket.organization_unit,
+        ) or has_business_role(
+            user,
+            RoleAssignment.BusinessRole.SERVICE_DESK_MANAGER,
             organization_unit=ticket.organization_unit,
         )
     return False

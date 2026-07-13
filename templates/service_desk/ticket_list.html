@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Заявки" %} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <h1>{% translate "Заявки" %}</h1>
+    {% if can_create %}
+      <a class="button" href="{% url 'service_desk:ticket_create' %}">{% translate "Нова заявка" %}</a>
+    {% endif %}
+  </div>
+
+  <form class="panel" method="get">
+    <div class="panel__body toolbar">
+      <div class="form-row">
+        <label for="q">{% translate "Пошук" %}</label>
+        <input id="q" name="q" value="{{ query }}" type="search">
+      </div>
+      <div class="form-row">
+        <label for="status">{% translate "Статус" %}</label>
+        <select id="status" name="status">
+          <option value="">{% translate "Усі" %}</option>
+          {% for status in statuses %}
+            <option value="{{ status.code }}" {% if selected_status == status.code %}selected{% endif %}>{{ status.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="priority">{% translate "Пріоритет" %}</label>
+        <select id="priority" name="priority">
+          <option value="">{% translate "Усі" %}</option>
+          {% for priority in priorities %}
+            <option value="{{ priority.code }}" {% if selected_priority == priority.code %}selected{% endif %}>{{ priority.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="queue">{% translate "Черга" %}</label>
+        <select id="queue" name="queue">
+          <option value="">{% translate "Усі" %}</option>
+          {% for queue in queues %}
+            <option value="{{ queue.pk }}" {% if selected_queue == queue.pk|stringformat:"s" %}selected{% endif %}>{{ queue.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="button button--secondary" type="submit">{% translate "Застосувати" %}</button>
+    </div>
+  </form>
+
+  <div class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{% translate "Номер" %}</th>
+            <th>{% translate "Тема" %}</th>
+            <th>{% translate "Статус" %}</th>
+            <th>{% translate "Пріоритет" %}</th>
+            <th>{% translate "Черга" %}</th>
+            <th>{% translate "Виконавець" %}</th>
+            <th>{% translate "Створено" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ticket in tickets %}
+            <tr>
+              <td><a href="{% url 'service_desk:ticket_detail' ticket.pk %}">{{ ticket.number }}</a></td>
+              <td>{{ ticket.title }}</td>
+              <td><span class="badge">{{ ticket.status.name }}</span></td>
+              <td>{{ ticket.priority.name }}</td>
+              <td>{{ ticket.queue|default:"-" }}</td>
+              <td>{{ ticket.assigned_to|default:"-" }}</td>
+              <td>{{ ticket.created_at|date:"Y-m-d H:i" }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7">{% translate "Заявок не знайдено." %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

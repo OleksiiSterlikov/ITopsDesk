@@ -38,7 +38,8 @@ business module is implemented.
 
 ## Remaining permission work
 
-- Attachments need protected download views before files can be exposed in the UI.
-- Full ticket UI/API views must call `apps.service_desk.policies` and
+- Protected attachment downloads exist for the first Service Desk UI slice; any future media
+  surface must keep object-level checks.
+- Future ticket API views must call `apps.service_desk.policies` and
   `apps.service_desk.selectors`.
 - Field-level permissions for sensitive data are still planned for later phases.

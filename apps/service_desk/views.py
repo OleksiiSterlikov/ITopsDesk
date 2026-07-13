@@ -1,0 +1,315 @@
+"""Server-rendered Service Desk views."""
+
+from __future__ import annotations
+
+from typing import cast
+from uuid import UUID
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.http import FileResponse, Http404, HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from apps.accounts.models import User
+from apps.locations.models import Room
+from apps.organizations.models import OrganizationUnit, Team
+from apps.service_desk.forms import (
+    TicketAssignmentForm,
+    TicketAttachmentForm,
+    TicketCommentForm,
+    TicketCreateForm,
+    TicketStatusChangeForm,
+)
+from apps.service_desk.models import (
+    Ticket,
+    TicketAttachment,
+    TicketCategory,
+    TicketPriority,
+    TicketQueue,
+    TicketStatus,
+)
+from apps.service_desk.policies import (
+    can_assign_ticket,
+    can_create_ticket,
+    can_view_ticket,
+    can_work_ticket,
+)
+from apps.service_desk.selectors import ticket_base_queryset, tickets_visible_to_user
+from apps.service_desk.services import (
+    AttachmentInput,
+    add_ticket_comment,
+    assign_ticket,
+    attach_ticket_file,
+    change_ticket_status,
+    create_ticket,
+)
+
+
+def _request_user(request: HttpRequest) -> User:
+    if not isinstance(request.user, User) or not request.user.is_authenticated:
+        raise PermissionDenied
+    return request.user
+
+
+@login_required
+def ticket_list(request: HttpRequest) -> HttpResponse:
+    """Show tickets visible to the current user."""
+    user = _request_user(request)
+    tickets = tickets_visible_to_user(user)
+
+    query = request.GET.get("q", "").strip()
+    if query:
+        tickets = tickets.filter(
+            Q(number__icontains=query)
+            | Q(title__icontains=query)
+            | Q(requester__username__icontains=query)
+            | Q(affected_user__username__icontains=query)
+        )
+
+    status_code = request.GET.get("status", "").strip()
+    if status_code:
+        tickets = tickets.filter(status__code=status_code)
+
+    priority_code = request.GET.get("priority", "").strip()
+    if priority_code:
+        tickets = tickets.filter(priority__code=priority_code)
+
+    queue_id = request.GET.get("queue", "").strip()
+    if queue_id:
+        try:
+            tickets = tickets.filter(queue_id=UUID(queue_id))
+        except ValueError:
+            tickets = tickets.none()
+
+    context = {
+        "tickets": tickets[:100],
+        "query": query,
+        "selected_status": status_code,
+        "selected_priority": priority_code,
+        "selected_queue": queue_id,
+        "statuses": TicketStatus.objects.filter(is_active=True),
+        "priorities": TicketPriority.objects.filter(is_active=True),
+        "queues": TicketQueue.objects.filter(is_active=True),
+        "can_create": can_create_ticket(user),
+    }
+    return render(request, "service_desk/ticket_list.html", context)
+
+
+@login_required
+def ticket_create(request: HttpRequest) -> HttpResponse:
+    """Create a requester ticket through the service layer."""
+    user = _request_user(request)
+    if not can_create_ticket(user):
+        raise PermissionDenied
+
+    form = TicketCreateForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        ticket = create_ticket(
+            actor=user,
+            requester=user,
+            title=cast(str, form.cleaned_data["title"]),
+            description=cast(str, form.cleaned_data["description"]),
+            category=cast(TicketCategory, form.cleaned_data["category"]),
+            priority=cast(TicketPriority, form.cleaned_data["priority"]),
+            affected_user=cast(User | None, form.cleaned_data["affected_user"]),
+            queue=cast(TicketQueue | None, form.cleaned_data["queue"]),
+            organization_unit=cast(
+                OrganizationUnit | None,
+                form.cleaned_data["organization_unit"],
+            ),
+            location_room=cast(Room | None, form.cleaned_data["location_room"]),
+        )
+        messages.success(request, "Заявку створено.")
+        return redirect("service_desk:ticket_detail", ticket_id=ticket.pk)
+
+    return render(request, "service_desk/ticket_form.html", {"form": form})
+
+
+@login_required
+def ticket_detail(request: HttpRequest, ticket_id: UUID) -> HttpResponse:
+    """Show one visible ticket and its workflow forms."""
+    user = _request_user(request)
+    ticket = get_object_or_404(
+        tickets_visible_to_user(user).prefetch_related(
+            "comments__author",
+            "attachments",
+            "history__actor",
+            "assignments",
+        ),
+        pk=ticket_id,
+    )
+    return _render_ticket_detail(request, ticket)
+
+
+@login_required
+@require_POST
+def ticket_assign(request: HttpRequest, ticket_id: UUID) -> HttpResponse:
+    """Assign a ticket through the service layer."""
+    user = _request_user(request)
+    ticket = _get_ticket_for_action(ticket_id)
+    if not can_assign_ticket(user, ticket):
+        raise PermissionDenied
+
+    form = TicketAssignmentForm(request.POST)
+    if form.is_valid():
+        assign_ticket(
+            actor=user,
+            ticket=ticket,
+            assigned_to=cast(User | None, form.cleaned_data["assigned_to"]),
+            assigned_team=cast(Team | None, form.cleaned_data["assigned_team"]),
+            queue=cast(TicketQueue | None, form.cleaned_data["queue"]),
+            reason=cast(str, form.cleaned_data["reason"]),
+        )
+        messages.success(request, "Заявку призначено.")
+        return redirect("service_desk:ticket_detail", ticket_id=ticket.pk)
+
+    return _render_ticket_detail(request, ticket, assignment_form=form)
+
+
+@login_required
+@require_POST
+def ticket_comment(request: HttpRequest, ticket_id: UUID) -> HttpResponse:
+    """Add a ticket comment after server-side authorization."""
+    user = _request_user(request)
+    ticket = _get_ticket_for_action(ticket_id)
+    if not can_view_ticket(user, ticket):
+        raise PermissionDenied
+
+    form = TicketCommentForm(request.POST, allow_internal=can_work_ticket(user, ticket))
+    if form.is_valid():
+        add_ticket_comment(
+            actor=user,
+            ticket=ticket,
+            body=cast(str, form.cleaned_data["body"]),
+            is_internal=cast(bool, form.cleaned_data["is_internal"]),
+        )
+        messages.success(request, "Коментар додано.")
+        return redirect("service_desk:ticket_detail", ticket_id=ticket.pk)
+
+    return _render_ticket_detail(request, ticket, comment_form=form)
+
+
+@login_required
+@require_POST
+def ticket_status_change(request: HttpRequest, ticket_id: UUID) -> HttpResponse:
+    """Apply a ticket status transition through the service layer."""
+    user = _request_user(request)
+    ticket = _get_ticket_for_action(ticket_id)
+    if not can_work_ticket(user, ticket):
+        raise PermissionDenied
+
+    form = TicketStatusChangeForm(request.POST, ticket=ticket)
+    if form.is_valid():
+        change_ticket_status(
+            actor=user,
+            ticket=ticket,
+            new_status_code=cast(str, form.cleaned_data["new_status_code"]),
+            reason=cast(str, form.cleaned_data["reason"]),
+        )
+        messages.success(request, "Статус оновлено.")
+        return redirect("service_desk:ticket_detail", ticket_id=ticket.pk)
+
+    return _render_ticket_detail(request, ticket, status_form=form)
+
+
+@login_required
+@require_POST
+def ticket_attachment_upload(request: HttpRequest, ticket_id: UUID) -> HttpResponse:
+    """Attach a protected file to a visible ticket."""
+    user = _request_user(request)
+    ticket = _get_ticket_for_action(ticket_id)
+    if not can_view_ticket(user, ticket):
+        raise PermissionDenied
+
+    form = TicketAttachmentForm(request.POST, request.FILES)
+    if form.is_valid():
+        uploaded_file = form.uploaded_file
+        attach_ticket_file(
+            actor=user,
+            ticket=ticket,
+            attachment=AttachmentInput(
+                file=uploaded_file,
+                original_filename=uploaded_file.name or "attachment",
+                content_type=getattr(uploaded_file, "content_type", ""),
+                size=uploaded_file.size or 0,
+            ),
+        )
+        messages.success(request, "Файл додано.")
+        return redirect("service_desk:ticket_detail", ticket_id=ticket.pk)
+
+    return _render_ticket_detail(request, ticket, attachment_form=form)
+
+
+@login_required
+def ticket_attachment_download(
+    request: HttpRequest,
+    ticket_id: UUID,
+    attachment_id: UUID,
+) -> FileResponse:
+    """Download a protected ticket attachment after object-level authorization."""
+    user = _request_user(request)
+    attachment = get_object_or_404(
+        TicketAttachment.objects.select_related("ticket"),
+        pk=attachment_id,
+        ticket_id=ticket_id,
+    )
+    if not can_view_ticket(user, attachment.ticket):
+        raise PermissionDenied
+    if not attachment.file:
+        raise Http404
+
+    try:
+        opened_file = attachment.file.open("rb")
+    except OSError as exc:
+        raise Http404 from exc
+
+    return FileResponse(
+        opened_file,
+        as_attachment=True,
+        filename=attachment.original_filename,
+        content_type=attachment.content_type or None,
+    )
+
+
+def _get_ticket_for_action(ticket_id: UUID) -> Ticket:
+    return get_object_or_404(
+        ticket_base_queryset(),
+        pk=ticket_id,
+    )
+
+
+def _render_ticket_detail(
+    request: HttpRequest,
+    ticket: Ticket,
+    *,
+    assignment_form: TicketAssignmentForm | None = None,
+    comment_form: TicketCommentForm | None = None,
+    status_form: TicketStatusChangeForm | None = None,
+    attachment_form: TicketAttachmentForm | None = None,
+) -> HttpResponse:
+    user = _request_user(request)
+    ticket = (
+        ticket_base_queryset()
+        .prefetch_related(
+            "comments__author",
+            "attachments",
+            "history__actor",
+            "assignments",
+        )
+        .get(pk=ticket.pk)
+    )
+    context = {
+        "ticket": ticket,
+        "assignment_form": assignment_form or TicketAssignmentForm(),
+        "comment_form": comment_form
+        or TicketCommentForm(allow_internal=can_work_ticket(user, ticket)),
+        "status_form": status_form or TicketStatusChangeForm(ticket=ticket),
+        "attachment_form": attachment_form or TicketAttachmentForm(),
+        "can_assign": can_assign_ticket(user, ticket),
+        "can_work": can_work_ticket(user, ticket),
+        "can_view": can_view_ticket(user, ticket),
+    }
+    return render(request, "service_desk/ticket_detail.html", context)

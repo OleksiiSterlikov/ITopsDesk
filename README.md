@@ -10,8 +10,11 @@ Phase 1 added organizations, roles, locations and audit primitives. Phase 2 adds
 Service Desk backend foundation: ticket reference data, queues, tickets, comments, attachments,
 assignments, SLA events, ticket history, notifications, selectors and policy helpers.
 
-Asset inventory, software inventory, work management, reporting and full user-facing Service Desk
-screens are not implemented yet.
+The Service Desk module also has a first server-rendered workflow for ticket list, detail,
+creation, assignment, comments, status changes and protected attachment downloads.
+
+Asset inventory, software inventory, work management, reporting and advanced Service Desk
+dashboards are not implemented yet.
 
 ## Local development
 
@@ -42,6 +45,12 @@ Health check:
 
 ```bash
 curl http://localhost:8000/health/
+```
+
+Service Desk:
+
+```text
+http://localhost:8000/service-desk/tickets/
 ```
 
 Seed local demo reference data:
@@ -75,5 +84,7 @@ PYTHON=.venv/bin/python make test
 
 - `docs/plans/0001-bootstrap.md` records the Phase 0 implementation plan.
 - `docs/plans/0003-service-desk.md` records the Phase 2 Service Desk foundation plan.
+- `docs/plans/0004-service-desk-ui.md` records the Service Desk UI slice plan.
+- `docs/plans/0005-assets.md` records the Phase 3 asset inventory plan.
 - `docs/architecture/` contains foundation architecture notes.
 - `docs/operations/` contains initial deployment, backup and monitoring notes.

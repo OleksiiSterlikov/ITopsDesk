@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Нова заявка" %} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <h1>{% translate "Нова заявка" %}</h1>
+    <a class="button button--secondary" href="{% url 'service_desk:ticket_list' %}">{% translate "До списку" %}</a>
+  </div>
+
+  <form class="panel" method="post">
+    <div class="panel__body">
+      {% csrf_token %}
+      {% include "service_desk/_form_fields.html" %}
+      <button class="button" type="submit">{% translate "Створити" %}</button>
+    </div>
+  </form>
+{% endblock %}
