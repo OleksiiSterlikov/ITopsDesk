@@ -16,7 +16,7 @@ The implementation must preserve the modular monolith boundaries:
 
 ## Status
 
-Planned. License key/secret storage approach is approved in
+Implemented as the initial Phase 4 foundation. License key/secret storage approach is approved in
 `docs/decisions/0002-license-secret-references.md`. Operational NAS/KeePassXC setup is documented
 in `docs/operations/license-secret-references.md`.
 
@@ -128,17 +128,17 @@ Preferred MVP direction:
 ## Implementation steps
 
 1. Approve the license secret storage approach and document the decision. Done.
-2. Create `apps.software_assets` and add it to settings.
-3. Implement catalog models and admin registration.
-4. Implement license, entitlement and allocation models.
-5. Implement installation and installation history models.
-6. Implement software-to-asset and software-to-ticket link models.
-7. Add service workflows for catalog, licenses, allocations, installations and removals.
-8. Add policies and permission-filtered selectors.
-9. Add duplicate-detection and compliance selectors.
-10. Add initial server-rendered catalog/license/installation screens.
-11. Add tests for models, constraints, services, permissions, selectors and views.
-12. Update architecture, domain model, permissions, README and changelog.
+2. Create `apps.software_assets` and add it to settings. Done.
+3. Implement catalog models and admin registration. Done.
+4. Implement license, entitlement and allocation models. Done.
+5. Implement installation and installation history models. Done.
+6. Implement software-to-asset and software-to-ticket link models. Done.
+7. Add service workflows for catalog, licenses, allocations, installations and removals. Done.
+8. Add policies and permission-filtered selectors. Done.
+9. Add duplicate-detection and compliance selectors. Done.
+10. Add initial server-rendered catalog/license/installation screens. Done.
+11. Add tests for models, constraints, services, permissions, selectors and views. Done.
+12. Update architecture, domain model, permissions, README and changelog. Done.
 
 ## Validation
 

@@ -91,10 +91,49 @@ not expose asset details directly.
 The first server-rendered asset UI uses policy-filtered selectors for list/detail screens and
 protected attachment download checks.
 
+## Phase 4 Software asset management foundation
+
+Implemented software catalog entities:
+
+- `SoftwareVendor`.
+- `SoftwareProduct`.
+- `SoftwareEdition`.
+- `SoftwareVersion`.
+
+Implemented license entities:
+
+- `SoftwareLicense`.
+- `LicenseSecretReference`.
+- `LicenseEntitlement`.
+- `LicenseAllocation`.
+
+Implemented installation and relation entities:
+
+- `SoftwareInstallation`.
+- `SoftwareInstallationHistory`.
+- `SoftwareRelation`.
+- `SoftwareTicketLink`.
+
+Software product, license, entitlement, allocation, installation verification/removal and ticket
+linking workflows are service-layer operations. These services record audit events for critical
+changes and preserve installation history when software is verified or removed.
+
+License secret values are not stored in ITOps Desk. `LicenseSecretReference` stores provider,
+provider name, external identifier, masked display value and verification metadata for the approved
+NAS/KeePassXC secret-reference workflow.
+
+Active duplicate installations are rejected by product, version, target and active lifecycle
+state. License allocation rejects entitlement over-allocation unless an authorized override reason
+is recorded. Compliance selectors expose entitled, allocated and active installation counts through
+permission-filtered querysets.
+
+The first server-rendered software UI uses policy-filtered selectors for catalog list/detail
+screens and service-layer forms for license, entitlement, secret-reference, installation and
+ticket-link workflows.
+
 Future phases will add the remaining business domains in the approved order:
 
-1. Software asset management.
-2. Work management.
-3. Reporting and controlled exchange.
+1. Work management.
+2. Reporting and controlled exchange.
 
-Software, work management and reporting models are not implemented yet.
+Work management and reporting models are not implemented yet.

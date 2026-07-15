@@ -16,8 +16,12 @@ internal APIs added only where they support documented workflows.
   hooks.
 - `apps.assets` contains the initial asset inventory backend, history workflows, policies and
   protected attachment handling.
+- `apps.software_assets` contains the initial software catalog, license, entitlement, allocation,
+  installation, secret-reference and software-to-ticket link backend.
 - `templates/service_desk/` contains the first server-rendered Service Desk workflow screens.
 - `templates/assets/` contains the first server-rendered asset inventory workflow screens.
+- `templates/software_assets/` contains the first server-rendered software catalog, license and
+  installation workflow screens.
 - `static/css/app.css` contains the local UI styling without external CDN dependencies.
 - PostgreSQL is the default database for local Docker and production environments.
 - Redis is configured for cache and Celery broker/result backend usage.
@@ -58,3 +62,16 @@ idempotent asset categories, manufacturers and starter models.
 
 Asset views are routed under `/assets/`. They orchestrate forms, selectors, policies and service
 calls; protected attachment downloads perform object-level checks before serving media.
+
+Software asset workflow changes live in `apps.software_assets.services`. Product creation,
+license creation, entitlement creation, allocation, installation registration, installation
+verification, removal and Service Desk links should go through that service layer so audit events
+and installation history stay consistent.
+
+Permission-filtered software reads start in `apps.software_assets.selectors`, and authorization
+helpers start in `apps.software_assets.policies`. The local `seed_software_reference_data`
+management command creates idempotent starter vendors and products.
+
+Software asset views are routed under `/software/`. They orchestrate forms, selectors, policies
+and service calls. License keys are not stored in ITOps Desk; the UI records only protected
+external references to the approved KeePassXC/NAS workflow.

@@ -1,19 +1,19 @@
 # Permission matrix
 
-This matrix is the Phase 3 starting point for server-side policies. It must be refined as each
+This matrix is the Phase 4 starting point for server-side policies. It must be refined as each
 business module is implemented.
 
-| Role | Organization data | Location data | Audit data | Service Desk intent | Asset intent |
-| --- | --- | --- | --- | --- | --- |
-| `REQUESTER` | Read own profile only | Read active locations for request context | No direct access | Create and view own tickets | View assigned or responsible assets |
-| `TECHNICIAN` | Read scoped teams and units | Read scoped active locations | No direct access | Work assigned queues and tickets | View assigned or responsible assets |
-| `ENGINEER` | Read scoped teams and units | Read scoped active locations | No direct access | Handle escalated work and linked assets | View assigned or responsible assets |
-| `TEAM_LEAD` | Manage scoped units and team assignments | Manage scoped operational locations | Read scoped operational history when approved | Manage team queue and assignments | View assigned or responsible assets |
-| `ASSET_MANAGER` | Read scoped units | Read and maintain asset-related locations | Read asset-related history when approved | Link assets to tickets | Create, assign, move and maintain scoped assets |
-| `SOFTWARE_MANAGER` | Read scoped units | Read software-relevant locations | Read software-related history when approved | Link software/license work to tickets | View assigned or responsible assets |
-| `SERVICE_DESK_MANAGER` | Read service desk scope | Read active service desk locations | Read service desk history when approved | Manage queues, categories, SLA and assignments | View assigned or responsible assets |
-| `AUDITOR` | Read approved datasets | Read approved datasets | Read audit events; no mutation | Review tickets and operational history | Read approved scoped asset datasets |
-| `SYSTEM_ADMIN` | Manage configuration and role assignments | Manage reference locations | No audit mutation through ordinary admin | Configure system-level settings | Create and maintain assets through approved workflows |
+| Role | Organization data | Location data | Audit data | Service Desk intent | Asset intent | Software intent |
+| --- | --- | --- | --- | --- | --- | --- |
+| `REQUESTER` | Read own profile only | Read active locations for request context | No direct access | Create and view own tickets | View assigned or responsible assets | View own user-targeted installations |
+| `TECHNICIAN` | Read scoped teams and units | Read scoped active locations | No direct access | Work assigned queues and tickets | View assigned or responsible assets | View software context for assigned or visible assets |
+| `ENGINEER` | Read scoped teams and units | Read scoped active locations | No direct access | Handle escalated work and linked assets | View assigned or responsible assets | View software context for escalated or visible assets |
+| `TEAM_LEAD` | Manage scoped units and team assignments | Manage scoped operational locations | Read scoped operational history when approved | Manage team queue and assignments | View assigned or responsible assets | View scoped software context without secret access by default |
+| `ASSET_MANAGER` | Read scoped units | Read and maintain asset-related locations | Read asset-related history when approved | Link assets to tickets | Create, assign, move and maintain scoped assets | View software linked to scoped assets without secret access by default |
+| `SOFTWARE_MANAGER` | Read scoped units | Read software-relevant locations | Read software-related history when approved | Link software/license work to tickets | View assigned or responsible assets | Maintain catalog, licenses, entitlements, allocations, installations and secret references in scope |
+| `SERVICE_DESK_MANAGER` | Read service desk scope | Read active service desk locations | Read service desk history when approved | Manage queues, categories, SLA and assignments | View assigned or responsible assets | View software context needed for tickets |
+| `AUDITOR` | Read approved datasets | Read approved datasets | Read audit events; no mutation | Review tickets and operational history | Read approved scoped asset datasets | Read approved software and compliance datasets without secret reveal |
+| `SYSTEM_ADMIN` | Manage configuration and role assignments | Manage reference locations | No audit mutation through ordinary admin | Configure system-level settings | Create and maintain assets through approved workflows | Configure and maintain software records through approved workflows; no automatic business-secret reveal outside policy |
 
 ## Enforcement rules
 
@@ -47,6 +47,19 @@ business module is implemented.
 - Asset attachment downloads require object-level visibility and are not exposed as predictable
   public media URLs.
 
+## Phase 4 policy checkpoints
+
+- Software catalog visibility is available to authenticated users for active products.
+- Software catalog mutation is restricted to software managers and system administrators.
+- License, entitlement, allocation and installation mutation is restricted to scoped software
+  managers or system administrators.
+- License secret references store only external references and require license-management
+  permission to open or verify.
+- Installation visibility combines target user, linked asset visibility, software-manager scope
+  and auditor scope.
+- Software product, license, entitlement, allocation, installation, removal, verification and
+  ticket-link workflows record audit events or installation history as appropriate.
+
 ## Remaining permission work
 
 - Protected attachment downloads exist for Service Desk and Asset UI slices; any future media
@@ -54,4 +67,6 @@ business module is implemented.
 - Future ticket API views must call `apps.service_desk.policies` and
   `apps.service_desk.selectors`.
 - Future asset API views must call `apps.assets.policies` and `apps.assets.selectors`.
+- Future software API views must call `apps.software_assets.policies` and
+  `apps.software_assets.selectors`.
 - Field-level permissions for sensitive data are still planned for later phases.

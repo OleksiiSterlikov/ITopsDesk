@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Програмне забезпечення" %} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <h1>{% translate "Програмне забезпечення" %}</h1>
+    {% if can_create %}
+      <a class="button" href="{% url 'software_assets:product_create' %}">{% translate "Новий продукт" %}</a>
+    {% endif %}
+  </div>
+
+  <form class="panel" method="get">
+    <div class="panel__body toolbar">
+      <div class="form-row">
+        <label for="q">{% translate "Пошук" %}</label>
+        <input id="q" name="q" value="{{ query }}" type="search">
+      </div>
+      <button class="button button--secondary" type="submit">{% translate "Застосувати" %}</button>
+    </div>
+  </form>
+
+  <div class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{% translate "Назва" %}</th>
+            <th>{% translate "Виробник" %}</th>
+            <th>{% translate "Категорія" %}</th>
+            <th>{% translate "Ліцензування" %}</th>
+            <th>{% translate "Погодження" %}</th>
+            <th>{% translate "Підтримка" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for product in products %}
+            <tr>
+              <td><a href="{% url 'software_assets:product_detail' product.pk %}">{{ product.name }}</a></td>
+              <td>{{ product.vendor.name }}</td>
+              <td>{{ product.category|default:"-" }}</td>
+              <td>{{ product.get_licensing_model_display }}</td>
+              <td><span class="badge">{{ product.get_approval_state_display }}</span></td>
+              <td>{{ product.get_support_status_display }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6">{% translate "Продуктів ПЗ не знайдено." %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

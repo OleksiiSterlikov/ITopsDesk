@@ -56,12 +56,38 @@ Django admin keeps operational asset records read-only so administrators cannot 
 service-layer assignment, movement, status history and audit workflows. Reference data such as
 categories, manufacturers and models remains editable through admin.
 
+## Phase 4 Software asset policy foundation
+
+Software asset policy helpers in `apps.software_assets.policies` enforce the first software access
+rules:
+
+- authenticated users may view active software catalog metadata;
+- software managers and system administrators may maintain the software catalog;
+- software managers may maintain licenses, entitlements, allocations and installations in approved
+  organization-unit scope;
+- auditors may view approved license and installation datasets without mutation;
+- license secret references require software-license management permission and never expose actual
+  license keys from ITOps Desk;
+- installation visibility combines target user, linked asset visibility, organization-unit scope
+  and auditor scope.
+
+Permission-filtered software product, license, installation and compliance querysets start in
+`apps.software_assets.selectors`. Server-rendered software views call these policies or selectors on
+the server. APIs added later must follow the same boundary.
+
+Django admin keeps operational software license, allocation, installation and history records
+read-only so administrators cannot silently bypass service-layer audit and history workflows.
+Reference data such as vendors, products, editions and versions remains editable through admin.
+
 ## Current limitations
 
 - The first Service Desk UI slice enforces object-level permissions, but internal API endpoints
   are not implemented yet.
 - The first Asset UI slice enforces object-level permissions, but internal API endpoints are not
   implemented yet.
-- Object-level permissions for software and work orders are not implemented yet.
+- The first Software UI slice enforces object-level permissions, but internal API endpoints are not
+  implemented yet.
+- Object-level permissions for work orders are not implemented yet.
 - UI button visibility must not be treated as authorization.
-- Sensitive field-level permissions are planned for later domain phases.
+- Sensitive field-level permissions for cost, contracts and secret-reference metadata need further
+  hardening before broad reporting/export workflows.

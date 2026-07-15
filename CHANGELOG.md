@@ -4,6 +4,9 @@ All notable user-visible changes will be documented in this file.
 
 ## Unreleased
 
+- Added the Phase 4 software asset management foundation with catalog, license, entitlement,
+  allocation, installation, secret-reference, compliance selector and server-rendered software
+  workflows.
 - Added the Phase 3 asset inventory foundation with asset cards, identifiers, assignment and
   movement history, status history, protected attachments, ticket links and server-rendered asset
   workflows.

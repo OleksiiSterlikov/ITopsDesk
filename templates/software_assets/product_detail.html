@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ product.name }} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <div>
+      <h1>{{ product.name }}</h1>
+      <div class="muted">{{ product.vendor.name }} · {{ product.category|default:"-" }}</div>
+    </div>
+    <a class="button button--secondary" href="{% url 'software_assets:product_list' %}">{% translate "До списку" %}</a>
+  </div>
+
+  <div class="grid grid--two">
+    <section class="panel">
+      <div class="panel__header">{% translate "Картка продукту" %}</div>
+      <div class="panel__body">
+        <dl class="meta-list">
+          <div>
+            <dt>{% translate "Ліцензування" %}</dt>
+            <dd>{{ product.get_licensing_model_display }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Погодження" %}</dt>
+            <dd><span class="badge">{{ product.get_approval_state_display }}</span></dd>
+          </div>
+          <div>
+            <dt>{% translate "Підтримка" %}</dt>
+            <dd>{{ product.get_support_status_display }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Ідентифікатор" %}</dt>
+            <dd>{{ product.public_id }}</dd>
+          </div>
+        </dl>
+        {% if product.purpose %}
+          <h2>{% translate "Призначення" %}</h2>
+          <p>{{ product.purpose|linebreaksbr }}</p>
+        {% endif %}
+        {% if product.notes %}
+          <h2>{% translate "Нотатки" %}</h2>
+          <p>{{ product.notes|linebreaksbr }}</p>
+        {% endif %}
+      </div>
+    </section>
+
+    {% if can_manage_catalog %}
+      <aside>
+        <form class="panel" method="post" action="{% url 'software_assets:license_create' product.pk %}">
+          <div class="panel__header">{% translate "Нова ліцензія" %}</div>
+          <div class="panel__body">
+            {% csrf_token %}
+            {% include "service_desk/_form_fields.html" with form=license_form %}
+            <button class="button" type="submit">{% translate "Додати" %}</button>
+          </div>
+        </form>
+
+        <form class="panel" method="post" action="{% url 'software_assets:installation_create' product.pk %}">
+          <div class="panel__header">{% translate "Нова інсталяція" %}</div>
+          <div class="panel__body">
+            {% csrf_token %}
+            {% include "service_desk/_form_fields.html" with form=installation_form %}
+            <button class="button" type="submit">{% translate "Зареєструвати" %}</button>
+          </div>
+        </form>
+      </aside>
+    {% endif %}
+  </div>
+
+  <div class="grid grid--two">
+    <section class="panel">
+      <div class="panel__header">{% translate "Ліцензії" %}</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{% translate "Ідентифікатор" %}</th>
+              <th>{% translate "Тип" %}</th>
+              <th>{% translate "Статус" %}</th>
+              <th>{% translate "Дійсна до" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for license in licenses %}
+              <tr>
+                <td>{{ license.license_identifier }}</td>
+                <td>{{ license.get_license_type_display }}</td>
+                <td><span class="badge">{{ license.get_status_display }}</span></td>
+                <td>{{ license.valid_until|default:"-" }}</td>
+              </tr>
+              {% if can_manage_catalog %}
+                <tr>
+                  <td colspan="4">
+                    <form method="post" action="{% url 'software_assets:entitlement_create' license.pk %}">
+                      {% csrf_token %}
+                      {% include "service_desk/_form_fields.html" with form=entitlement_form %}
+                      <button class="button button--secondary" type="submit">{% translate "Додати право" %}</button>
+                    </form>
+                    <form method="post" action="{% url 'software_assets:secret_reference_create' license.pk %}">
+                      {% csrf_token %}
+                      {% include "service_desk/_form_fields.html" with form=secret_reference_form %}
+                      <button class="button button--secondary" type="submit">{% translate "Зберегти посилання" %}</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endif %}
+            {% empty %}
+              <tr>
+                <td colspan="4">{% translate "Ліцензій поки немає." %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">{% translate "Відповідність ліцензій" %}</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{% translate "Ліцензія" %}</th>
+              <th>{% translate "Доступно" %}</th>
+              <th>{% translate "Виділено" %}</th>
+              <th>{% translate "Інсталяції" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in compliance_rows %}
+              <tr>
+                <td>{{ row.license.license_identifier }}</td>
+                <td>{{ row.quantity }}</td>
+                <td>{{ row.allocated_quantity }}</td>
+                <td>{{ row.active_installation_count }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4">{% translate "Даних для звіту немає." %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel__header">{% translate "Інсталяції" %}</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{% translate "Версія" %}</th>
+            <th>{% translate "Ціль" %}</th>
+            <th>{% translate "Стан" %}</th>
+            <th>{% translate "Перевірено" %}</th>
+            <th>{% translate "Дії" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for installation in installations %}
+            <tr>
+              <td>{{ installation.version|default:"-" }}</td>
+              <td>{{ installation.target_asset|default:installation.target_user|default:installation.target_unit|default:installation.target_room|default:installation.target_rack|default:"-" }}</td>
+              <td><span class="badge">{{ installation.get_lifecycle_state_display }}</span></td>
+              <td>{{ installation.last_verified_at|default:"-" }}</td>
+              <td>
+                {% if can_manage_catalog %}
+                  <form method="post" action="{% url 'software_assets:installation_verify' installation.pk %}">
+                    {% csrf_token %}
+                    {% include "service_desk/_form_fields.html" with form=verify_form %}
+                    <button class="button button--secondary" type="submit">{% translate "Перевірити" %}</button>
+                  </form>
+                  <form method="post" action="{% url 'software_assets:installation_remove' installation.pk %}">
+                    {% csrf_token %}
+                    {% include "service_desk/_form_fields.html" with form=remove_form %}
+                    <button class="button button--secondary" type="submit">{% translate "Видалено" %}</button>
+                  </form>
+                {% else %}
+                  <span class="muted">-</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5">{% translate "Інсталяцій поки немає." %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__header">{% translate "Заявки" %}</div>
+    <div class="panel__body">
+      <ul>
+        {% for link in product.ticket_links.all %}
+          <li>
+            <a href="{% url 'service_desk:ticket_detail' link.ticket.pk %}">{{ link.ticket.number }}</a>
+            <span class="muted">{{ link.get_link_type_display }}</span>
+          </li>
+        {% empty %}
+          <li class="muted">{% translate "Пов'язаних заявок немає." %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% if can_manage_catalog %}
+      <form class="panel__body" method="post" action="{% url 'software_assets:product_ticket_link' product.pk %}">
+        {% csrf_token %}
+        {% include "service_desk/_form_fields.html" with form=ticket_link_form %}
+        <button class="button" type="submit">{% translate "Пов'язати заявку" %}</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

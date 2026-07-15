@@ -17,7 +17,11 @@ Phase 3 adds the initial Asset inventory foundation: categories, manufacturers, 
 cards, identifiers, assignment and movement history, lifecycle status history, protected
 attachments, asset-to-ticket links, selectors and policy helpers.
 
-Software inventory, work management, reporting and advanced dashboards are not implemented yet.
+Phase 4 adds the initial Software asset management foundation: vendors, products, editions,
+versions, licenses, secret references, entitlements, allocations, installations, installation
+history, software-to-ticket links, selectors, policy helpers and first server-rendered workflows.
+
+Work management, reporting and advanced dashboards are not implemented yet.
 
 ## Local development
 
@@ -62,12 +66,19 @@ Asset inventory:
 http://localhost:8000/assets/
 ```
 
+Software asset management:
+
+```text
+http://localhost:8000/software/
+```
+
 Seed local demo reference data:
 
 ```bash
 python manage.py seed_demo_data
 python manage.py seed_service_desk_reference_data
 python manage.py seed_asset_reference_data
+python manage.py seed_software_reference_data
 ```
 
 ## Checks
@@ -96,5 +107,6 @@ PYTHON=.venv/bin/python make test
 - `docs/plans/0003-service-desk.md` records the Phase 2 Service Desk foundation plan.
 - `docs/plans/0004-service-desk-ui.md` records the Service Desk UI slice plan.
 - `docs/plans/0005-assets.md` records the Phase 3 asset inventory plan.
+- `docs/plans/0006-software-assets.md` records the Phase 4 software asset management plan.
 - `docs/architecture/` contains foundation architecture notes.
 - `docs/operations/` contains initial deployment, backup and monitoring notes.
