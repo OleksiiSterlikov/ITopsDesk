@@ -32,13 +32,15 @@ ITOps Desk
 2. Restrict access to the dedicated admin group `OSLK-admin`.
 3. Disable guest access, public links and broad inherited access.
 4. Enable NAS shared-folder encryption when available.
-5. Enable snapshots or versioning for the protected share.
-6. Configure encrypted NAS backups and document the restore process.
+5. Enable snapshots or versioning for the protected share using the approved retention policy
+   below.
+6. Configure encrypted NAS backups using the approved retention policy below and document the
+   restore process.
 7. Create `ITOpsDesk-Licenses.kdbx` in the protected share.
 8. Install KeePassXC on authorized administrator workstations.
 9. Confirm that at least two authorized administrators can open the database.
-10. Document emergency access controlled by `OSLK-admin` in a physical safe or another approved
-    offline break-glass location.
+10. Store the emergency master passphrase in a sealed envelope in the manager's physical safe.
+    Access is controlled by `OSLK-admin` through the approved offline break-glass procedure.
 
 ## NAS requirements
 
@@ -52,6 +54,30 @@ ITOps Desk
 - Backups of the `.kdbx` file must be encrypted and protected with the same care as the active
   file.
 - Restore tests must include opening a restored `.kdbx` copy with KeePassXC.
+
+## Approved snapshot and backup policy
+
+Use the following retention policy for `OSLK/ITOpsDesk-Licenses.kdbx`:
+
+Snapshots on the NAS share:
+
+- hourly snapshots retained for 48 hours;
+- daily snapshots retained for 30 days;
+- weekly snapshots retained for 12 weeks;
+- monthly snapshots retained for 12 months.
+
+Encrypted backups:
+
+- daily backups retained for 30 days;
+- weekly backups retained for 12 weeks;
+- monthly backups retained for 12 months.
+
+Operational rules:
+
+- Create a manual snapshot after each substantial KeePassXC database change.
+- Do not rely only on snapshots stored on the same NAS.
+- Test restore of the `.kdbx` backup before production launch and at least quarterly.
+- A restore test must include opening the restored copy in KeePassXC.
 
 ## KeePassXC workstation requirements
 
@@ -72,6 +98,12 @@ decommissioning that workstation could block access to license secrets.
 The `OSLK-admin` group is responsible for maintaining emergency access to the master passphrase
 through an approved offline break-glass process. The emergency passphrase must not be stored in
 ITOps Desk, the repository, NAS plaintext files or ordinary ticket/asset attachments.
+
+Approved break-glass location:
+
+- sealed envelope in the manager's physical safe;
+- access permitted only through the `OSLK-admin` emergency procedure;
+- every opening must record date, actor, reason and follow-up rotation decision.
 
 If a key file is introduced later:
 
