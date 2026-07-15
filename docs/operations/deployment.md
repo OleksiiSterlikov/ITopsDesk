@@ -17,3 +17,14 @@ Initial deployment target: an internal server or virtual machine using Docker Co
 - Run migrations as a controlled deployment step.
 - Serve static and media files through protected infrastructure appropriate for internal data.
 - Keep `DEBUG=False` in production.
+- Configure the NAS/KeePassXC license secret reference workflow before enabling Phase 4 license
+  secret references. See `docs/operations/license-secret-references.md`.
+
+## External operational dependencies
+
+Phase 4 software license secret references require the protected NAS share `OSLK` with
+`ITOpsDesk-Licenses.kdbx`, access restricted to `OSLK-admin`, and KeePassXC on authorized
+administrator workstations.
+
+The application server does not need NAS credentials and must not mount or parse the `.kdbx` file.
+ITOps Desk stores only reference metadata.
