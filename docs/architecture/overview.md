@@ -18,10 +18,13 @@ internal APIs added only where they support documented workflows.
   protected attachment handling.
 - `apps.software_assets` contains the initial software catalog, license, entitlement, allocation,
   installation, secret-reference and software-to-ticket link backend.
+- `apps.work_management` contains the initial work order, assignment, work log, material usage and
+  preventive maintenance foundation.
 - `templates/service_desk/` contains the first server-rendered Service Desk workflow screens.
 - `templates/assets/` contains the first server-rendered asset inventory workflow screens.
 - `templates/software_assets/` contains the first server-rendered software catalog, license and
   installation workflow screens.
+- `templates/work_management/` contains the first server-rendered work order workflow screens.
 - `static/css/app.css` contains the local UI styling without external CDN dependencies.
 - PostgreSQL is the default database for local Docker and production environments.
 - Redis is configured for cache and Celery broker/result backend usage.
@@ -75,3 +78,15 @@ management command creates idempotent starter vendors and products.
 Software asset views are routed under `/software/`. They orchestrate forms, selectors, policies
 and service calls. License keys are not stored in ITOps Desk; the UI records only protected
 external references to the approved KeePassXC/NAS workflow.
+
+Work management workflow changes live in `apps.work_management.services`. Work order creation,
+assignment, completed work logs, work order completion, maintenance plans and maintenance
+occurrence work-order creation should go through that service layer so audit events and work
+history stay consistent.
+
+Permission-filtered work reads start in `apps.work_management.selectors`, and authorization helpers
+start in `apps.work_management.policies`. The local `seed_work_management_reference_data`
+management command creates idempotent starter work types.
+
+Work management views are routed under `/work/`. They orchestrate forms, selectors, policies and
+service calls for work order list, detail, creation, assignment, work logging and completion.

@@ -24,4 +24,5 @@ urlpatterns = [
     path("health/", health, name="health"),
     path("service-desk/", include("apps.service_desk.urls")),
     path("software/", include("apps.software_assets.urls")),
+    path("work/", include("apps.work_management.urls")),
 ]

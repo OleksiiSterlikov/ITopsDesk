@@ -4,6 +4,8 @@ All notable user-visible changes will be documented in this file.
 
 ## Unreleased
 
+- Added the Phase 5 work management foundation with work orders, assignments, completed work logs,
+  free-text material usage, maintenance foundation and server-rendered work workflows.
 - Added the Phase 4 software asset management foundation with catalog, license, entitlement,
   allocation, installation, secret-reference, compliance selector and server-rendered software
   workflows.

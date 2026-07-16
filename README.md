@@ -21,7 +21,11 @@ Phase 4 adds the initial Software asset management foundation: vendors, products
 versions, licenses, secret references, entitlements, allocations, installations, installation
 history, software-to-ticket links, selectors, policy helpers and first server-rendered workflows.
 
-Work management, reporting and advanced dashboards are not implemented yet.
+Phase 5 adds the initial Work management foundation: work types, work orders, assignments,
+completed work logs, free-text material usage, preventive maintenance plans and occurrences,
+selectors, policy helpers and first server-rendered workflows.
+
+Reporting and advanced dashboards are not implemented yet.
 
 ## Local development
 
@@ -72,6 +76,12 @@ Software asset management:
 http://localhost:8000/software/
 ```
 
+Work management:
+
+```text
+http://localhost:8000/work/
+```
+
 Seed local demo reference data:
 
 ```bash
@@ -79,6 +89,7 @@ python manage.py seed_demo_data
 python manage.py seed_service_desk_reference_data
 python manage.py seed_asset_reference_data
 python manage.py seed_software_reference_data
+python manage.py seed_work_management_reference_data
 ```
 
 ## Checks
@@ -108,5 +119,6 @@ PYTHON=.venv/bin/python make test
 - `docs/plans/0004-service-desk-ui.md` records the Service Desk UI slice plan.
 - `docs/plans/0005-assets.md` records the Phase 3 asset inventory plan.
 - `docs/plans/0006-software-assets.md` records the Phase 4 software asset management plan.
+- `docs/plans/0007-work-management.md` records the Phase 5 work management plan.
 - `docs/architecture/` contains foundation architecture notes.
 - `docs/operations/` contains initial deployment, backup and monitoring notes.

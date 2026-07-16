@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.service_desk",
     "apps.software_assets",
+    "apps.work_management",
 ]
 
 DEFAULT_FROM_EMAIL = env("DJANGO_DEFAULT_FROM_EMAIL", "itopsdesk@example.local")

@@ -1,19 +1,19 @@
 # Permission matrix
 
-This matrix is the Phase 4 starting point for server-side policies. It must be refined as each
+This matrix is the Phase 5 starting point for server-side policies. It must be refined as each
 business module is implemented.
 
-| Role | Organization data | Location data | Audit data | Service Desk intent | Asset intent | Software intent |
-| --- | --- | --- | --- | --- | --- | --- |
-| `REQUESTER` | Read own profile only | Read active locations for request context | No direct access | Create and view own tickets | View assigned or responsible assets | View own user-targeted installations |
-| `TECHNICIAN` | Read scoped teams and units | Read scoped active locations | No direct access | Work assigned queues and tickets | View assigned or responsible assets | View software context for assigned or visible assets |
-| `ENGINEER` | Read scoped teams and units | Read scoped active locations | No direct access | Handle escalated work and linked assets | View assigned or responsible assets | View software context for escalated or visible assets |
-| `TEAM_LEAD` | Manage scoped units and team assignments | Manage scoped operational locations | Read scoped operational history when approved | Manage team queue and assignments | View assigned or responsible assets | View scoped software context without secret access by default |
-| `ASSET_MANAGER` | Read scoped units | Read and maintain asset-related locations | Read asset-related history when approved | Link assets to tickets | Create, assign, move and maintain scoped assets | View software linked to scoped assets without secret access by default |
-| `SOFTWARE_MANAGER` | Read scoped units | Read software-relevant locations | Read software-related history when approved | Link software/license work to tickets | View assigned or responsible assets | Maintain catalog, licenses, entitlements, allocations, installations and secret references in scope |
-| `SERVICE_DESK_MANAGER` | Read service desk scope | Read active service desk locations | Read service desk history when approved | Manage queues, categories, SLA and assignments | View assigned or responsible assets | View software context needed for tickets |
-| `AUDITOR` | Read approved datasets | Read approved datasets | Read audit events; no mutation | Review tickets and operational history | Read approved scoped asset datasets | Read approved software and compliance datasets without secret reveal |
-| `SYSTEM_ADMIN` | Manage configuration and role assignments | Manage reference locations | No audit mutation through ordinary admin | Configure system-level settings | Create and maintain assets through approved workflows | Configure and maintain software records through approved workflows; no automatic business-secret reveal outside policy |
+| Role | Organization data | Location data | Audit data | Service Desk intent | Asset intent | Software intent | Work intent |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `REQUESTER` | Read own profile only | Read active locations for request context | No direct access | Create and view own tickets | View assigned or responsible assets | View own user-targeted installations | View work through visible tickets only |
+| `TECHNICIAN` | Read scoped teams and units | Read scoped active locations | No direct access | Work assigned queues and tickets | View assigned or responsible assets | View software context for assigned or visible assets | Record work for assigned work orders and workable tickets |
+| `ENGINEER` | Read scoped teams and units | Read scoped active locations | No direct access | Handle escalated work and linked assets | View assigned or responsible assets | View software context for escalated or visible assets | Record escalated work for assigned work orders and workable tickets |
+| `TEAM_LEAD` | Manage scoped units and team assignments | Manage scoped operational locations | Read scoped operational history when approved | Manage team queue and assignments | View assigned or responsible assets | View scoped software context without secret access by default | Assign and complete scoped work orders |
+| `ASSET_MANAGER` | Read scoped units | Read and maintain asset-related locations | Read asset-related history when approved | Link assets to tickets | Create, assign, move and maintain scoped assets | View software linked to scoped assets without secret access by default | View work linked to scoped assets and create maintenance plans |
+| `SOFTWARE_MANAGER` | Read scoped units | Read software-relevant locations | Read software-related history when approved | Link software/license work to tickets | View assigned or responsible assets | Maintain catalog, licenses, entitlements, allocations, installations and secret references in scope | View software-related work and future work-order links |
+| `SERVICE_DESK_MANAGER` | Read service desk scope | Read active service desk locations | Read service desk history when approved | Manage queues, categories, SLA and assignments | View assigned or responsible assets | View software context needed for tickets | Create, assign and complete scoped work orders |
+| `AUDITOR` | Read approved datasets | Read approved datasets | Read audit events; no mutation | Review tickets and operational history | Read approved scoped asset datasets | Read approved software and compliance datasets without secret reveal | Read approved completed work datasets |
+| `SYSTEM_ADMIN` | Manage configuration and role assignments | Manage reference locations | No audit mutation through ordinary admin | Configure system-level settings | Create and maintain assets through approved workflows | Configure and maintain software records through approved workflows; no automatic business-secret reveal outside policy | Configure and maintain work records through approved workflows; no audit bypass |
 
 ## Enforcement rules
 
@@ -60,6 +60,19 @@ business module is implemented.
 - Software product, license, entitlement, allocation, installation, removal, verification and
   ticket-link workflows record audit events or installation history as appropriate.
 
+## Phase 5 policy checkpoints
+
+- Work order creation is available to scoped work, asset, software and service desk roles.
+- Work order assignment is restricted to scoped team leads, service desk managers or system
+  administrators.
+- Work log recording is available to assigned technicians/engineers or users who can work the
+  linked ticket.
+- Work order completion requires an assigned worker or scoped work manager.
+- Work order and work log visibility combines creator, assignment, linked ticket visibility, linked
+  asset visibility, organization-unit scope and auditor scope.
+- Work order creation, assignment, work logging, completion, maintenance plan creation and
+  maintenance occurrence work-order creation record audit events.
+
 ## Remaining permission work
 
 - Protected attachment downloads exist for Service Desk and Asset UI slices; any future media
@@ -69,4 +82,6 @@ business module is implemented.
 - Future asset API views must call `apps.assets.policies` and `apps.assets.selectors`.
 - Future software API views must call `apps.software_assets.policies` and
   `apps.software_assets.selectors`.
+- Future work management API views must call `apps.work_management.policies` and
+  `apps.work_management.selectors`.
 - Field-level permissions for sensitive data are still planned for later phases.

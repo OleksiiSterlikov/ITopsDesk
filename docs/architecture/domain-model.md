@@ -131,9 +131,33 @@ The first server-rendered software UI uses policy-filtered selectors for catalog
 screens and service-layer forms for license, entitlement, secret-reference, installation and
 ticket-link workflows.
 
-Future phases will add the remaining business domains in the approved order:
+## Phase 5 Work management foundation
 
-1. Work management.
-2. Reporting and controlled exchange.
+Implemented work management entities:
 
-Work management and reporting models are not implemented yet.
+- `WorkType`.
+- `WorkOrder`.
+- `WorkOrderAssignment`.
+- `WorkLog`.
+- `MaterialUsage`.
+- `MaintenancePlan`.
+- `MaintenanceOccurrence`.
+
+Work order creation, assignment, work logging, completion and maintenance occurrence work-order
+creation are service-layer workflows. These services record audit events for critical changes and
+keep completed work logs as auditable records.
+
+A work order may link to a Service Desk ticket, related assets, an organization unit and structured
+room/rack location. Work logs may link to a work order, a ticket or both, and may include related
+assets, location and free-text material usage.
+
+Corrections to completed work are represented through amendment work logs rather than mutating the
+original record. Material usage intentionally does not decrement stock; full inventory integration
+is deferred until an approved inventory module exists.
+
+The first server-rendered work management UI uses policy-filtered selectors for list/detail screens
+and service-layer forms for work order creation, assignment, work log recording and completion.
+
+Future phases will add reporting and controlled exchange.
+
+Reporting models are not implemented yet.

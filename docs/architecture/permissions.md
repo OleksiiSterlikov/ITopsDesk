@@ -79,6 +79,27 @@ Django admin keeps operational software license, allocation, installation and hi
 read-only so administrators cannot silently bypass service-layer audit and history workflows.
 Reference data such as vendors, products, editions and versions remains editable through admin.
 
+## Phase 5 Work management policy foundation
+
+Work management policy helpers in `apps.work_management.policies` enforce the first work access
+rules:
+
+- technicians and engineers may record work for assigned work orders or tickets they can work;
+- team leads and service desk managers may assign and manage work within approved scope;
+- asset managers may view work linked to assets in approved scope;
+- auditors may view approved completed work datasets without mutation;
+- work order completion requires an assigned worker or a scoped work manager;
+- maintenance plan management starts with team lead, asset manager, service desk manager and system
+  administrator roles.
+
+Permission-filtered work order and work log querysets start in
+`apps.work_management.selectors`. Server-rendered work views call these policies or selectors on
+the server. APIs added later must follow the same boundary.
+
+Django admin keeps operational work orders, assignments, logs, material usage and maintenance
+records read-only so administrators cannot silently bypass service-layer audit workflows. Reference
+data such as work types remains editable through admin.
+
 ## Current limitations
 
 - The first Service Desk UI slice enforces object-level permissions, but internal API endpoints
@@ -87,7 +108,9 @@ Reference data such as vendors, products, editions and versions remains editable
   implemented yet.
 - The first Software UI slice enforces object-level permissions, but internal API endpoints are not
   implemented yet.
-- Object-level permissions for work orders are not implemented yet.
+- The first Work Management UI slice enforces object-level permissions, but internal API endpoints
+  are not implemented yet.
 - UI button visibility must not be treated as authorization.
 - Sensitive field-level permissions for cost, contracts and secret-reference metadata need further
   hardening before broad reporting/export workflows.
+- Labor-time reporting and export permissions need further hardening before Phase 6 reporting.

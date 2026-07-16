@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ work_order.number }} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <div>
+      <h1>{{ work_order.number }}</h1>
+      <div class="muted">{{ work_order.title }}</div>
+    </div>
+    <a class="button button--secondary" href="{% url 'work_management:work_order_list' %}">{% translate "До списку" %}</a>
+  </div>
+
+  <div class="grid grid--two">
+    <section class="panel">
+      <div class="panel__header">{% translate "Деталі" %}</div>
+      <div class="panel__body">
+        <dl class="meta-list">
+          <div>
+            <dt>{% translate "Статус" %}</dt>
+            <dd><span class="badge">{{ work_order.get_status_display }}</span></dd>
+          </div>
+          <div>
+            <dt>{% translate "Тип" %}</dt>
+            <dd>{{ work_order.work_type.name }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Пріоритет" %}</dt>
+            <dd>{{ work_order.get_priority_display }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Заявка" %}</dt>
+            <dd>
+              {% if work_order.ticket %}
+                <a href="{% url 'service_desk:ticket_detail' work_order.ticket.pk %}">{{ work_order.ticket.number }}</a>
+              {% else %}
+                -
+              {% endif %}
+            </dd>
+          </div>
+          <div>
+            <dt>{% translate "Підрозділ" %}</dt>
+            <dd>{{ work_order.organization_unit|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Локація" %}</dt>
+            <dd>{{ work_order.target_rack|default:work_order.target_room|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Виконати до" %}</dt>
+            <dd>{{ work_order.due_at|date:"Y-m-d H:i"|default:"-" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Завершено" %}</dt>
+            <dd>{{ work_order.completed_at|date:"Y-m-d H:i"|default:"-" }}</dd>
+          </div>
+        </dl>
+
+        {% if work_order.description %}
+          <h2>{% translate "Опис" %}</h2>
+          <p>{{ work_order.description|linebreaksbr }}</p>
+        {% endif %}
+
+        <h2>{% translate "Активи" %}</h2>
+        <ul>
+          {% for asset in work_order.related_assets.all %}
+            <li><a href="{% url 'assets:asset_detail' asset.pk %}">{{ asset.inventory_number|default:asset.public_id }}</a></li>
+          {% empty %}
+            <li class="muted">{% translate "Пов'язаних активів немає." %}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <aside>
+      {% if can_assign %}
+        <form class="panel" method="post" action="{% url 'work_management:work_order_assign' work_order.pk %}">
+          <div class="panel__header">{% translate "Призначення" %}</div>
+          <div class="panel__body">
+            {% csrf_token %}
+            {% include "service_desk/_form_fields.html" with form=assignment_form %}
+            <button class="button" type="submit">{% translate "Призначити" %}</button>
+          </div>
+        </form>
+      {% endif %}
+
+      {% if can_complete %}
+        <form class="panel" method="post" action="{% url 'work_management:work_order_complete' work_order.pk %}">
+          <div class="panel__header">{% translate "Завершення" %}</div>
+          <div class="panel__body">
+            {% csrf_token %}
+            {% include "service_desk/_form_fields.html" with form=complete_form %}
+            <button class="button" type="submit">{% translate "Завершити" %}</button>
+          </div>
+        </form>
+      {% endif %}
+    </aside>
+  </div>
+
+  <div class="grid grid--two">
+    <section class="panel">
+      <div class="panel__header">{% translate "Журнал робіт" %}</div>
+      <div class="panel__body timeline">
+        {% for work_log in work_logs %}
+          <article class="timeline-item">
+            <strong>{{ work_log.author }}</strong>
+            <span class="muted">{{ work_log.work_date|date:"Y-m-d" }} · {{ work_log.duration_minutes }} {% translate "хв" %}</span>
+            <p>{{ work_log.performed_action|linebreaksbr }}</p>
+            <p><strong>{% translate "Результат" %}:</strong> {{ work_log.result|linebreaksbr }}</p>
+            {% if work_log.material_usages.all %}
+              <ul>
+                {% for material in work_log.material_usages.all %}
+                  <li>{{ material.name }} - {{ material.quantity }} {{ material.unit }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </article>
+        {% empty %}
+          <p class="muted">{% translate "Записів роботи поки немає." %}</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if can_record %}
+      <form class="panel" method="post" action="{% url 'work_management:work_log_create' work_order.pk %}">
+        <div class="panel__header">{% translate "Додати роботу" %}</div>
+        <div class="panel__body">
+          {% csrf_token %}
+          {% include "service_desk/_form_fields.html" with form=work_log_form %}
+          <button class="button" type="submit">{% translate "Додати запис" %}</button>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+
+  <section class="panel">
+    <div class="panel__header">{% translate "Призначення" %}</div>
+    <div class="panel__body timeline">
+      {% for assignment in work_order.assignments.all %}
+        <article class="timeline-item">
+          <strong>{{ assignment.assigned_to|default:assignment.assigned_team }}</strong>
+          <span class="muted">{{ assignment.assigned_at|date:"Y-m-d H:i" }}</span>
+          <div>{{ assignment.assigned_by }}</div>
+          {% if assignment.reason %}<p>{{ assignment.reason }}</p>{% endif %}
+        </article>
+      {% empty %}
+        <p class="muted">{% translate "Призначень поки немає." %}</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}
