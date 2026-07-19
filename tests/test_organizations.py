@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from io import StringIO
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -231,3 +232,11 @@ def test_seed_demo_data_is_idempotent() -> None:
     assert User.objects.filter(username="demo.technician").exists()
     assert RoleAssignment.objects.count() == first_role_count
     assert AuditEvent.objects.count() == first_audit_count
+
+
+def test_verify_permission_matrix_command_passes() -> None:
+    output = StringIO()
+
+    call_command("verify_permission_matrix", stdout=output)
+
+    assert "Permission matrix verification passed" in output.getvalue()

@@ -4,6 +4,9 @@ All notable user-visible changes will be documented in this file.
 
 ## Unreleased
 
+- Added the Phase 6 closing and Phase 7 production hardening foundation with report-type and
+  field-level export policies, confirmed import design documentation, readiness checks, permission
+  matrix verification, CI coverage and UAT/restore readiness documentation.
 - Added the Phase 6 reporting and controlled exchange foundation with permission-filtered
   dashboard counters, report rows, controlled CSV exports, CSV import preview rows, scheduled
   report metadata and server-rendered reporting workflows.

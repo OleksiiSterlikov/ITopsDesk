@@ -107,16 +107,18 @@ Reporting policy helpers in `apps.reports.policies` enforce the first reporting 
 - team leads, asset managers, software managers, service desk managers, auditors and system
   administrators may view dashboard and report screens;
 - controlled CSV export is restricted to report-view manager, auditor and system administrator
-  roles;
+  roles and further narrowed by report type;
+- export fields have sensitivity metadata and must pass field-level policy before appearing in CSV;
 - CSV asset import preview is restricted to asset managers and system administrators;
 - CSV software-installation import preview is restricted to software managers and system
   administrators;
 - CSV work-log import preview is restricted to service desk managers and system administrators;
 - import preview batch details require current permission for that import type.
 
-Dashboard and report rows are built from permission-filtered source-domain selectors. CSV import
-preview creates row-level validation records but does not apply changes to Service Desk, asset,
-software or work-management records.
+Dashboard and report rows are built from permission-filtered source-domain selectors. CSV export
+records the exported field list and field sensitivity metadata in audit events. CSV import preview
+creates row-level validation records but does not apply changes to Service Desk, asset, software
+or work-management records.
 
 Django admin keeps report exports, import batches and import preview rows read-only so
 administrators cannot silently alter controlled exchange history. Scheduled report metadata is
@@ -135,6 +137,7 @@ editable through admin until a service-layer scheduling workflow is added.
 - The first Reporting UI slice enforces report and import-preview permissions, but internal API
   endpoints are not implemented yet.
 - UI button visibility must not be treated as authorization.
-- Sensitive field-level permissions for cost, contracts and secret-reference metadata need further
-  hardening before broad reporting/export workflows.
-- Confirmed imports, XLSX exchange and scheduled report delivery are not implemented yet.
+- Additional sensitive report fields must be registered with field sensitivity before export.
+- Confirmed imports are designed in `docs/operations/controlled-imports.md` but not implemented
+  yet.
+- XLSX exchange and scheduled report delivery are not implemented yet.

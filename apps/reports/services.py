@@ -25,8 +25,17 @@ from apps.reports.models import (
     ImportType,
     ReportExport,
 )
-from apps.reports.policies import can_export_report, can_preview_import
-from apps.reports.selectors import report_field_names, report_rows, report_title
+from apps.reports.policies import (
+    can_export_report,
+    can_export_report_field,
+    can_preview_import,
+)
+from apps.reports.selectors import (
+    report_field_names,
+    report_field_sensitivity,
+    report_rows,
+    report_title,
+)
 
 
 @dataclass(frozen=True)
@@ -47,13 +56,20 @@ def generate_report_export(
     export_format: str = ExportFormat.CSV,
 ) -> GeneratedExport:
     """Generate a controlled CSV report export and audit metadata."""
-    if not can_export_report(actor):
+    if not can_export_report(actor, report_type):
         raise PermissionDenied
     if export_format != ExportFormat.CSV:
         raise ValidationError(_("Only CSV export is supported now."))
 
     user = actor if isinstance(actor, User) and actor.is_authenticated else None
-    fields = report_field_names(report_type)
+    all_fields = report_field_names(report_type)
+    fields = _allowed_export_fields(
+        actor=actor,
+        report_type=report_type,
+        field_names=all_fields,
+    )
+    if not fields:
+        raise PermissionDenied
     rows = report_rows(actor, report_type)
     filename = _export_filename(report_type)
     export = ReportExport.objects.create(
@@ -81,6 +97,9 @@ def generate_report_export(
             "export_format": export_format,
             "row_count": export.row_count,
             "field_names": fields,
+            "field_sensitivity": {
+                field: report_field_sensitivity(report_type, field) for field in fields
+            },
         },
         reason=_("Controlled report export generated."),
     )
@@ -189,6 +208,23 @@ def _rows_to_csv(rows: list[dict[str, Any]], fields: list[str]) -> str:
     for row in rows:
         writer.writerow({field: row.get(field, "") for field in fields})
     return output.getvalue()
+
+
+def _allowed_export_fields(
+    *,
+    actor: User | AnonymousUser,
+    report_type: str,
+    field_names: list[str],
+) -> list[str]:
+    return [
+        field_name
+        for field_name in field_names
+        if can_export_report_field(
+            actor,
+            report_type=report_type,
+            field_name=field_name,
+        )
+    ]
 
 
 def _export_filename(report_type: str) -> str:

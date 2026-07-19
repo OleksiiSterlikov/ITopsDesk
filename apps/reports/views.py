@@ -16,6 +16,7 @@ from apps.accounts.models import User
 from apps.reports.forms import ImportPreviewForm, ReportExportForm
 from apps.reports.models import ImportBatch
 from apps.reports.policies import (
+    can_export_report,
     can_preview_any_import,
     can_preview_import,
     can_view_reports,
@@ -81,6 +82,7 @@ def report_detail(request: HttpRequest, report_type: str) -> HttpResponse:
         "fields": fields,
         "table_rows": [[row.get(field, "") for field in fields] for row in rows],
         "export_form": ReportExportForm(),
+        "can_export_current_report": can_export_report(user, report_type),
     }
     return render(request, "reports/report_detail.html", context)
 

@@ -27,7 +27,12 @@ selectors, policy helpers and first server-rendered workflows.
 
 Phase 6 adds the initial Reporting and controlled exchange foundation: permission-filtered
 dashboard counters, report rows, controlled CSV export metadata, CSV import preview batches,
-scheduled report metadata, policy helpers and first server-rendered reporting workflows.
+scheduled report metadata, policy helpers and first server-rendered reporting workflows. The Phase
+6 closing slice adds report-type and field-level export hardening plus the confirmed import design.
+
+Phase 7 adds the first production hardening foundation: dependency readiness checks, permission
+matrix verification, production readiness documentation, backup/restore runbook updates and UAT
+checklists.
 
 ## Local development
 
@@ -58,6 +63,7 @@ Health check:
 
 ```bash
 curl http://localhost:8000/health/
+curl http://localhost:8000/health/ready/
 ```
 
 Service Desk:
@@ -111,7 +117,9 @@ make typecheck
 make test
 make test-cov
 make migrations-check
+make permission-matrix-check
 make security-check
+make production-readiness-check
 ```
 
 When using the repository-local virtual environment without activating it, pass:
@@ -130,5 +138,6 @@ PYTHON=.venv/bin/python make test
 - `docs/plans/0007-work-management.md` records the Phase 5 work management plan.
 - `docs/plans/0008-reporting-controlled-exchange.md` records the Phase 6 reporting and
   controlled exchange plan.
+- `docs/plans/0009-production-hardening.md` records the Phase 7 production hardening plan.
 - `docs/architecture/` contains foundation architecture notes.
 - `docs/operations/` contains initial deployment, backup and monitoring notes.

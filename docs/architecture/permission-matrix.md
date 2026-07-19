@@ -78,11 +78,13 @@ business module is implemented.
 - Dashboard and report visibility is restricted to manager, auditor and system administrator roles.
 - Report rows use permission-filtered source selectors from Service Desk, assets, software assets
   and work management.
-- Controlled CSV exports are restricted to report-view manager, auditor and system administrator
-  roles and record audit events.
+- Controlled CSV exports are restricted by report type and field sensitivity, then recorded in
+  audit events.
 - CSV import preview is restricted by import domain: assets, software installations or work logs.
 - Import preview batch detail requires current permission for the batch import type.
 - CSV import preview records row-level validation metadata and never mutates operational records.
+- `make permission-matrix-check` verifies role coverage, report export role mappings and report
+  field sensitivity mappings.
 
 ## Remaining permission work
 
@@ -97,4 +99,4 @@ business module is implemented.
   `apps.work_management.selectors`.
 - Future reporting API views must call `apps.reports.policies`, `apps.reports.selectors` and
   `apps.reports.services`.
-- Field-level permissions for sensitive data are still planned for later phases.
+- New sensitive report fields must be registered with sensitivity metadata before export.

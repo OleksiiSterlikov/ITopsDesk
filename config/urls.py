@@ -6,7 +6,7 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from config.views import health
+from config.views import health, readiness
 
 urlpatterns = [
     path(
@@ -22,6 +22,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("assets/", include("apps.assets.urls")),
     path("health/", health, name="health"),
+    path("health/ready/", readiness, name="readiness"),
     path("reports/", include("apps.reports.urls")),
     path("service-desk/", include("apps.service_desk.urls")),
     path("software/", include("apps.software_assets.urls")),

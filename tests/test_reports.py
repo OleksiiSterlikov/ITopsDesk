@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pytest
+from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client
@@ -23,11 +24,16 @@ from apps.reports.models import (
 )
 from apps.reports.policies import (
     can_export_report,
+    can_export_report_field,
     can_preview_any_import,
     can_preview_import,
     can_view_reports,
 )
-from apps.reports.selectors import dashboard_summary, report_rows
+from apps.reports.selectors import (
+    ReportFieldSensitivity,
+    dashboard_summary,
+    report_rows,
+)
 from apps.reports.services import generate_report_export, preview_csv_import
 from apps.service_desk.models import TicketCategory, TicketPriority
 from apps.service_desk.services import create_ticket
@@ -174,9 +180,49 @@ def test_controlled_report_export_records_audit(reports_setup: ReportsSetup) -> 
         report_type=ReportType.TICKETS_BY_STATUS
     ).exists()
     assert AuditEvent.objects.filter(action="reports.export.generated").exists()
+    event = AuditEvent.objects.get(action="reports.export.generated")
+    assert event.new_values["field_sensitivity"] == {
+        "status": ReportFieldSensitivity.STANDARD,
+        "count": ReportFieldSensitivity.STANDARD,
+    }
     assert can_view_reports(reports_setup.manager)
     assert can_export_report(reports_setup.manager)
+    assert can_export_report(reports_setup.manager, ReportType.TICKETS_BY_STATUS)
     assert not can_export_report(reports_setup.outsider)
+
+
+@pytest.mark.django_db
+def test_report_export_is_restricted_by_report_type_and_field_sensitivity(
+    reports_setup: ReportsSetup,
+) -> None:
+    asset_manager = User.objects.create_user(username="reports.asset-manager")
+    assign_role(
+        actor=None,
+        user=asset_manager,
+        role=RoleAssignment.BusinessRole.ASSET_MANAGER,
+        reason="Asset report access",
+    )
+
+    assert can_export_report(asset_manager, ReportType.ASSETS_BY_STATUS)
+    assert not can_export_report(
+        asset_manager,
+        ReportType.SOFTWARE_LICENSE_COMPLIANCE,
+    )
+    assert not can_export_report_field(
+        asset_manager,
+        report_type=ReportType.SOFTWARE_LICENSE_COMPLIANCE,
+        field_name="license_identifier",
+    )
+    assert not can_export_report_field(
+        reports_setup.manager,
+        report_type=ReportType.TICKETS_BY_STATUS,
+        field_name="unknown_future_field",
+    )
+    with pytest.raises(PermissionDenied):
+        generate_report_export(
+            actor=asset_manager,
+            report_type=ReportType.SOFTWARE_LICENSE_COMPLIANCE,
+        )
 
 
 @pytest.mark.django_db

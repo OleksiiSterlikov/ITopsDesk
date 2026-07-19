@@ -9,13 +9,15 @@
     <a class="button button--secondary" href="{% url 'reports:report_list' %}">{% translate "До списку" %}</a>
   </div>
 
-  <form class="panel" method="post" action="{% url 'reports:report_export' report_type %}">
-    <div class="panel__body toolbar">
-      {% csrf_token %}
-      {% include "service_desk/_form_fields.html" with form=export_form %}
-      <button class="button" type="submit">{% translate "Експорт CSV" %}</button>
-    </div>
-  </form>
+  {% if can_export_current_report %}
+    <form class="panel" method="post" action="{% url 'reports:report_export' report_type %}">
+      <div class="panel__body toolbar">
+        {% csrf_token %}
+        {% include "service_desk/_form_fields.html" with form=export_form %}
+        <button class="button" type="submit">{% translate "Експорт CSV" %}</button>
+      </div>
+    </form>
+  {% endif %}
 
   <div class="panel">
     <div class="table-wrap">

@@ -45,20 +45,69 @@ class DashboardSummary:
     active_work_orders: int
 
 
-REPORT_FIELD_ORDER: dict[str, list[str]] = {
-    ReportType.DASHBOARD_SUMMARY: ["metric", "value"],
-    ReportType.TICKETS_BY_STATUS: ["status", "count"],
-    ReportType.ASSETS_BY_STATUS: ["status", "count"],
-    ReportType.SOFTWARE_LICENSE_COMPLIANCE: [
-        "license_identifier",
-        "product",
-        "entitled_quantity",
-        "allocated_quantity",
-        "active_installation_count",
-        "available_quantity",
+class ReportFieldSensitivity:
+    """Stable sensitivity labels for report export policy decisions."""
+
+    STANDARD = "STANDARD"
+    PERSONAL = "PERSONAL"
+    FINANCIAL = "FINANCIAL"
+    CONTRACT = "CONTRACT"
+    SECRET_REFERENCE = "SECRET_REFERENCE"
+    LABOR_TIME = "LABOR_TIME"
+
+
+@dataclass(frozen=True)
+class ReportFieldDefinition:
+    """Describe one report field and its export sensitivity."""
+
+    key: str
+    label: str
+    sensitivity: str = ReportFieldSensitivity.STANDARD
+
+
+REPORT_FIELD_DEFINITIONS: dict[str, list[ReportFieldDefinition]] = {
+    ReportType.DASHBOARD_SUMMARY: [
+        ReportFieldDefinition("metric", "metric"),
+        ReportFieldDefinition("value", "value"),
     ],
-    ReportType.WORK_ORDERS_BY_STATUS: ["status", "count"],
-    ReportType.TECHNICIAN_WORKLOAD: ["technician", "active_work_order_count"],
+    ReportType.TICKETS_BY_STATUS: [
+        ReportFieldDefinition("status", "status"),
+        ReportFieldDefinition("count", "count"),
+    ],
+    ReportType.ASSETS_BY_STATUS: [
+        ReportFieldDefinition("status", "status"),
+        ReportFieldDefinition("count", "count"),
+    ],
+    ReportType.SOFTWARE_LICENSE_COMPLIANCE: [
+        ReportFieldDefinition(
+            "license_identifier",
+            "license_identifier",
+            ReportFieldSensitivity.CONTRACT,
+        ),
+        ReportFieldDefinition("product", "product"),
+        ReportFieldDefinition("entitled_quantity", "entitled_quantity"),
+        ReportFieldDefinition("allocated_quantity", "allocated_quantity"),
+        ReportFieldDefinition(
+            "active_installation_count",
+            "active_installation_count",
+        ),
+        ReportFieldDefinition("available_quantity", "available_quantity"),
+    ],
+    ReportType.WORK_ORDERS_BY_STATUS: [
+        ReportFieldDefinition("status", "status"),
+        ReportFieldDefinition("count", "count"),
+    ],
+    ReportType.TECHNICIAN_WORKLOAD: [
+        ReportFieldDefinition(
+            "technician",
+            "technician",
+            ReportFieldSensitivity.PERSONAL,
+        ),
+        ReportFieldDefinition(
+            "active_work_order_count",
+            "active_work_order_count",
+        ),
+    ],
 }
 
 
@@ -184,10 +233,24 @@ def report_rows(user: User | AnonymousUser, report_type: str) -> list[ReportRow]
 
 def report_field_names(report_type: str) -> list[str]:
     """Return stable CSV field order for a report type."""
-    fields = REPORT_FIELD_ORDER.get(report_type)
+    definitions = report_field_definitions(report_type)
+    return [field.key for field in definitions]
+
+
+def report_field_definitions(report_type: str) -> list[ReportFieldDefinition]:
+    """Return export field definitions for a report type."""
+    fields = REPORT_FIELD_DEFINITIONS.get(report_type)
     if fields is None:
         raise ValidationError(_("Unsupported report type."))
     return fields
+
+
+def report_field_sensitivity(report_type: str, field_name: str) -> str | None:
+    """Return sensitivity for a field or None when the field is not registered."""
+    for field in report_field_definitions(report_type):
+        if field.key == field_name:
+            return field.sensitivity
+    return None
 
 
 def report_title(report_type: str) -> str:

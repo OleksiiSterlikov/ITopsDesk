@@ -1,13 +1,15 @@
 # Monitoring
 
-Monitoring will be expanded during hardening and production readiness.
+Monitoring starts with simple health checks and must be expanded before production launch.
 
 ## Initial signals
 
-- Django health endpoint at `/health/`.
+- Django liveness endpoint at `/health/`.
+- Django readiness endpoint at `/health/ready/` for database and cache dependency checks.
 - Application process logs from Gunicorn and Django.
 - Celery worker and beat logs.
 - PostgreSQL and Redis container health checks in Docker Compose.
+- CI permission matrix verification through `make permission-matrix-check`.
 
 ## Future signals
 
@@ -15,3 +17,13 @@ Monitoring will be expanded during hardening and production readiness.
 - Celery queue depth and failed task count.
 - Backup age and restore status.
 - Domain metrics for tickets, SLA, assets, licenses and imports.
+
+## Alert candidates
+
+- `/health/ready/` returns non-200 for more than one check interval.
+- PostgreSQL backup age exceeds the approved retention policy.
+- Last restore drill is older than the approved cadence.
+- Celery failed task count increases.
+- Import preview failure count increases.
+- Controlled export volume spikes outside working hours.
+- Permission matrix verification fails in CI.

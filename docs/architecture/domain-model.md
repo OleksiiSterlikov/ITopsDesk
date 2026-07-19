@@ -173,12 +173,14 @@ tickets by status, assets by lifecycle status, software license compliance, work
 and technician workload.
 
 Controlled CSV exports preserve audit-friendly metadata: actor, report type, export format, row
-count, stable field names, generated file name and completion status. Export payloads intentionally
-exclude license keys, unmasked secret values, raw attachments and authentication data.
+count, stable field names, field sensitivity metadata, generated file name and completion status.
+Export payloads intentionally exclude license keys, unmasked secret values, raw attachments and
+authentication data.
 
 CSV import preview records uploaded file metadata and parsed row-level validation results without
 changing operational records. Confirmed import processing is deferred until each domain has
-idempotent matching and confirmation rules.
+idempotent matching and confirmation rules; the approved design is documented in
+`docs/operations/controlled-imports.md`.
 
 `ScheduledReport` stores future scheduling metadata only. Automatic Celery beat delivery is not
 implemented in the initial Phase 6 slice.

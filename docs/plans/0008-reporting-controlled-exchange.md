@@ -17,7 +17,8 @@ The implementation must preserve the modular monolith boundaries:
 
 ## Status
 
-Implemented as the initial Phase 6 foundation.
+Implemented as the initial Phase 6 foundation and closed for MVP readiness with the follow-up
+hardening slice below.
 
 ## Scope
 
@@ -94,6 +95,16 @@ TECHNICIAN_WORKLOAD
 8. Done: add tests for models, services, selectors, policies and views.
 9. Done: update architecture, domain model, permissions, README and changelog.
 
+## Closing slice
+
+1. Done: add report field definitions with sensitivity metadata.
+2. Done: restrict CSV export by report type instead of only global report access.
+3. Done: restrict CSV export fields by sensitivity.
+4. Done: record exported field sensitivity metadata in report export audit events.
+5. Done: hide export action on report detail screens when the user cannot export that report type.
+6. Done: document confirmed import processing design in
+   `docs/operations/controlled-imports.md`.
+
 ## Validation
 
 - `make lint`
@@ -106,7 +117,6 @@ TECHNICIAN_WORKLOAD
 ## Open risks
 
 - XLSX support will require a dependency decision and file parsing hardening.
-- Confirmed imports must be designed per-domain to avoid matching by non-unique names.
 - Scheduled reports must avoid leaking sensitive data in email or notification channels.
-- Field-level permission hardening is still required before broad exports of cost, contract and
-  labor-time details.
+- Confirmed import processing is designed but not implemented; it remains disabled until
+  domain-specific services and tests are added.
