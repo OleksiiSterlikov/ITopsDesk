@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Панель" %} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <h1>{% translate "Панель" %}</h1>
+    <a class="button button--secondary" href="{% url 'reports:report_list' %}">{% translate "Звіти" %}</a>
+  </div>
+
+  <div class="grid grid--two">
+    <section class="panel">
+      <div class="panel__header">{% translate "Операційні показники" %}</div>
+      <div class="panel__body">
+        <dl class="meta-list">
+          <div>
+            <dt>{% translate "Відкриті заявки" %}</dt>
+            <dd>{{ summary.open_tickets }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Прострочені заявки" %}</dt>
+            <dd>{{ summary.overdue_tickets }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Видимі активи" %}</dt>
+            <dd>{{ summary.visible_assets }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Активи в роботі" %}</dt>
+            <dd>{{ summary.assets_in_use }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Гарантії спливають" %}</dt>
+            <dd>{{ summary.expiring_warranties }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Видимі ліцензії" %}</dt>
+            <dd>{{ summary.visible_software_licenses }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Ліцензії спливають" %}</dt>
+            <dd>{{ summary.expiring_software_licenses }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Активні наряди" %}</dt>
+            <dd>{{ summary.active_work_orders }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">{% translate "Доступні звіти" %}</div>
+      <div class="panel__body">
+        <ul>
+          {% for value, label in report_types %}
+            <li><a href="{% url 'reports:report_detail' value %}">{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+        {% if can_preview_imports %}
+          <a class="button button--secondary" href="{% url 'reports:import_preview' %}">{% translate "Попередній перегляд імпорту" %}</a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -20,11 +20,15 @@ internal APIs added only where they support documented workflows.
   installation, secret-reference and software-to-ticket link backend.
 - `apps.work_management` contains the initial work order, assignment, work log, material usage and
   preventive maintenance foundation.
+- `apps.reports` contains the initial dashboard, controlled report export, CSV import preview and
+  scheduled report metadata foundation.
 - `templates/service_desk/` contains the first server-rendered Service Desk workflow screens.
 - `templates/assets/` contains the first server-rendered asset inventory workflow screens.
 - `templates/software_assets/` contains the first server-rendered software catalog, license and
   installation workflow screens.
 - `templates/work_management/` contains the first server-rendered work order workflow screens.
+- `templates/reports/` contains the first server-rendered reporting and import preview workflow
+  screens.
 - `static/css/app.css` contains the local UI styling without external CDN dependencies.
 - PostgreSQL is the default database for local Docker and production environments.
 - Redis is configured for cache and Celery broker/result backend usage.
@@ -90,3 +94,14 @@ management command creates idempotent starter work types.
 
 Work management views are routed under `/work/`. They orchestrate forms, selectors, policies and
 service calls for work order list, detail, creation, assignment, work logging and completion.
+
+Reporting and controlled exchange reads live in `apps.reports.selectors`. Report selectors compose
+permission-filtered source selectors from Service Desk, assets, software assets and work
+management; report views must not bypass those source-domain boundaries.
+
+Controlled export and import-preview workflows live in `apps.reports.services`. CSV exports create
+`ReportExport` metadata and audit events. CSV import previews create `ImportBatch` and
+`ImportPreviewRow` records with row-level validation errors and do not mutate operational records.
+
+Reporting views are routed under `/reports/`. They orchestrate dashboard, report list/detail,
+CSV export and CSV import preview screens through forms, selectors, policies and service calls.

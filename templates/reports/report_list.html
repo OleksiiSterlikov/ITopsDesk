@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Звіти" %} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <h1>{% translate "Звіти" %}</h1>
+    <a class="button button--secondary" href="{% url 'reports:dashboard' %}">{% translate "Панель" %}</a>
+  </div>
+
+  <div class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{% translate "Звіт" %}</th>
+            <th>{% translate "Дія" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for value, label in report_types %}
+            <tr>
+              <td>{{ label }}</td>
+              <td><a href="{% url 'reports:report_detail' value %}">{% translate "Відкрити" %}</a></td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="2">{% translate "Звітів не знайдено." %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

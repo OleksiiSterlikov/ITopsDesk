@@ -158,6 +158,27 @@ is deferred until an approved inventory module exists.
 The first server-rendered work management UI uses policy-filtered selectors for list/detail screens
 and service-layer forms for work order creation, assignment, work log recording and completion.
 
-Future phases will add reporting and controlled exchange.
+## Phase 6 Reporting and controlled exchange foundation
 
-Reporting models are not implemented yet.
+Implemented reporting and exchange entities:
+
+- `ReportExport`.
+- `ImportBatch`.
+- `ImportPreviewRow`.
+- `ScheduledReport`.
+
+Dashboard and report selectors compose permission-filtered source querysets from Service Desk,
+assets, software assets and work management. The initial report types cover dashboard summary,
+tickets by status, assets by lifecycle status, software license compliance, work orders by status
+and technician workload.
+
+Controlled CSV exports preserve audit-friendly metadata: actor, report type, export format, row
+count, stable field names, generated file name and completion status. Export payloads intentionally
+exclude license keys, unmasked secret values, raw attachments and authentication data.
+
+CSV import preview records uploaded file metadata and parsed row-level validation results without
+changing operational records. Confirmed import processing is deferred until each domain has
+idempotent matching and confirmation rules.
+
+`ScheduledReport` stores future scheduling metadata only. Automatic Celery beat delivery is not
+implemented in the initial Phase 6 slice.

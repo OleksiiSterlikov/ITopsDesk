@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "apps.organizations",
     "apps.locations",
     "apps.notifications",
+    "apps.reports",
     "apps.service_desk",
     "apps.software_assets",
     "apps.work_management",

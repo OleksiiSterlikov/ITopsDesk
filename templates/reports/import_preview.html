@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Попередній перегляд імпорту" %} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <h1>{% translate "Попередній перегляд імпорту" %}</h1>
+    <a class="button button--secondary" href="{% url 'reports:dashboard' %}">{% translate "Панель" %}</a>
+  </div>
+
+  <form class="panel" method="post" enctype="multipart/form-data">
+    <div class="panel__body">
+      {% csrf_token %}
+      {% include "service_desk/_form_fields.html" %}
+      <button class="button" type="submit">{% translate "Перевірити" %}</button>
+    </div>
+  </form>
+{% endblock %}

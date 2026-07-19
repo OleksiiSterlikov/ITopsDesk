@@ -100,6 +100,28 @@ Django admin keeps operational work orders, assignments, logs, material usage an
 records read-only so administrators cannot silently bypass service-layer audit workflows. Reference
 data such as work types remains editable through admin.
 
+## Phase 6 Reporting and controlled exchange policy foundation
+
+Reporting policy helpers in `apps.reports.policies` enforce the first reporting access rules:
+
+- team leads, asset managers, software managers, service desk managers, auditors and system
+  administrators may view dashboard and report screens;
+- controlled CSV export is restricted to report-view manager, auditor and system administrator
+  roles;
+- CSV asset import preview is restricted to asset managers and system administrators;
+- CSV software-installation import preview is restricted to software managers and system
+  administrators;
+- CSV work-log import preview is restricted to service desk managers and system administrators;
+- import preview batch details require current permission for that import type.
+
+Dashboard and report rows are built from permission-filtered source-domain selectors. CSV import
+preview creates row-level validation records but does not apply changes to Service Desk, asset,
+software or work-management records.
+
+Django admin keeps report exports, import batches and import preview rows read-only so
+administrators cannot silently alter controlled exchange history. Scheduled report metadata is
+editable through admin until a service-layer scheduling workflow is added.
+
 ## Current limitations
 
 - The first Service Desk UI slice enforces object-level permissions, but internal API endpoints
@@ -110,7 +132,9 @@ data such as work types remains editable through admin.
   implemented yet.
 - The first Work Management UI slice enforces object-level permissions, but internal API endpoints
   are not implemented yet.
+- The first Reporting UI slice enforces report and import-preview permissions, but internal API
+  endpoints are not implemented yet.
 - UI button visibility must not be treated as authorization.
 - Sensitive field-level permissions for cost, contracts and secret-reference metadata need further
   hardening before broad reporting/export workflows.
-- Labor-time reporting and export permissions need further hardening before Phase 6 reporting.
+- Confirmed imports, XLSX exchange and scheduled report delivery are not implemented yet.

@@ -25,7 +25,9 @@ Phase 5 adds the initial Work management foundation: work types, work orders, as
 completed work logs, free-text material usage, preventive maintenance plans and occurrences,
 selectors, policy helpers and first server-rendered workflows.
 
-Reporting and advanced dashboards are not implemented yet.
+Phase 6 adds the initial Reporting and controlled exchange foundation: permission-filtered
+dashboard counters, report rows, controlled CSV export metadata, CSV import preview batches,
+scheduled report metadata, policy helpers and first server-rendered reporting workflows.
 
 ## Local development
 
@@ -82,6 +84,12 @@ Work management:
 http://localhost:8000/work/
 ```
 
+Reporting and controlled exchange:
+
+```text
+http://localhost:8000/reports/
+```
+
 Seed local demo reference data:
 
 ```bash
@@ -120,5 +128,7 @@ PYTHON=.venv/bin/python make test
 - `docs/plans/0005-assets.md` records the Phase 3 asset inventory plan.
 - `docs/plans/0006-software-assets.md` records the Phase 4 software asset management plan.
 - `docs/plans/0007-work-management.md` records the Phase 5 work management plan.
+- `docs/plans/0008-reporting-controlled-exchange.md` records the Phase 6 reporting and
+  controlled exchange plan.
 - `docs/architecture/` contains foundation architecture notes.
 - `docs/operations/` contains initial deployment, backup and monitoring notes.

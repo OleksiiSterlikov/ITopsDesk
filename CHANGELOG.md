@@ -4,6 +4,9 @@ All notable user-visible changes will be documented in this file.
 
 ## Unreleased
 
+- Added the Phase 6 reporting and controlled exchange foundation with permission-filtered
+  dashboard counters, report rows, controlled CSV exports, CSV import preview rows, scheduled
+  report metadata and server-rendered reporting workflows.
 - Added the Phase 5 work management foundation with work orders, assignments, completed work logs,
   free-text material usage, maintenance foundation and server-rendered work workflows.
 - Added the Phase 4 software asset management foundation with catalog, license, entitlement,
