@@ -374,7 +374,7 @@ def create_work_order_from_occurrence(
 ) -> WorkOrder:
     """Create a work order for a maintenance occurrence."""
     locked_occurrence = (
-        MaintenanceOccurrence.objects.select_for_update()
+        MaintenanceOccurrence.objects.select_for_update(of=("self",))
         .select_related(
             "plan",
             "plan__work_type",

@@ -37,7 +37,7 @@ jobs:
       CELERY_BROKER_URL: redis://localhost:6379/1
       CELERY_RESULT_BACKEND: redis://localhost:6379/2
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
-      DJANGO_SECRET_KEY: ci-only-secret-key-not-for-production
+      DJANGO_SECRET_KEY: ci-only-secret-key-not-for-production-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ
       DJANGO_SETTINGS_MODULE: config.settings.test
       DJANGO_TEST_DATABASE: postgres
       POSTGRES_DB: itopsdesk
