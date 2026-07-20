@@ -23,4 +23,9 @@ urlpatterns = [
         views.import_batch_detail,
         name="import_batch_detail",
     ),
+    path(
+        "imports/<uuid:batch_id>/confirm/",
+        views.import_batch_confirm,
+        name="import_batch_confirm",
+    ),
 ]

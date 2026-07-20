@@ -82,7 +82,8 @@ business module is implemented.
   audit events.
 - CSV import preview is restricted by import domain: assets, software installations or work logs.
 - Import preview batch detail requires current permission for the batch import type.
-- CSV import preview records row-level validation metadata and never mutates operational records.
+- CSV import confirmation requires the same domain permission, a clean completed preview and an
+  explicit reason before applying create-only rows through domain services.
 - `make permission-matrix-check` verifies role coverage, report export role mappings and report
   field sensitivity mappings.
 

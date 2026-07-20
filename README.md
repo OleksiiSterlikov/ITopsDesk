@@ -26,9 +26,10 @@ completed work logs, free-text material usage, preventive maintenance plans and 
 selectors, policy helpers and first server-rendered workflows.
 
 Phase 6 adds the initial Reporting and controlled exchange foundation: permission-filtered
-dashboard counters, report rows, controlled CSV export metadata, CSV import preview batches,
-scheduled report metadata, policy helpers and first server-rendered reporting workflows. The Phase
-6 closing slice adds report-type and field-level export hardening plus the confirmed import design.
+dashboard counters, report rows, controlled CSV export metadata, CSV import preview and
+confirmation batches, scheduled report metadata, policy helpers and first server-rendered
+reporting workflows. The MVP release candidate keeps exchange CSV-only; XLSX is deferred until a
+separate dependency and parser-hardening decision.
 
 Phase 7 adds the first production hardening foundation: dependency readiness checks, permission
 matrix verification, production readiness documentation, backup/restore runbook updates and UAT
@@ -139,5 +140,6 @@ PYTHON=.venv/bin/python make test
 - `docs/plans/0008-reporting-controlled-exchange.md` records the Phase 6 reporting and
   controlled exchange plan.
 - `docs/plans/0009-production-hardening.md` records the Phase 7 production hardening plan.
+- `docs/plans/0010-mvp-gap-closure.md` records the MVP release-candidate gap closure plan.
 - `docs/architecture/` contains foundation architecture notes.
 - `docs/operations/` contains initial deployment, backup and monitoring notes.

@@ -51,6 +51,10 @@ each item.
 - CSV export is denied for a report type outside the user role.
 - CSV import preview records valid, invalid and duplicate rows.
 - Import preview does not mutate operational records.
+- Clean CSV import confirmation requires a reason and creates the expected asset, software
+  installation or work log.
+- CSV import confirmation is denied for invalid or duplicate preview batches.
+- XLSX upload is rejected for the MVP release candidate.
 
 ## Operations
 

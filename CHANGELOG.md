@@ -4,6 +4,8 @@ All notable user-visible changes will be documented in this file.
 
 ## Unreleased
 
+- Added MVP gap-closure work with confirmed controlled CSV imports for assets, software
+  installations and work logs, CSV-only exchange documentation and release-candidate gate evidence.
 - Added the Phase 6 closing and Phase 7 production hardening foundation with report-type and
   field-level export policies, confirmed import design documentation, readiness checks, permission
   matrix verification, CI coverage and UAT/restore readiness documentation.

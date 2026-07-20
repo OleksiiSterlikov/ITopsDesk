@@ -33,6 +33,13 @@ class ExchangeStatus(models.TextChoices):
     FAILED = "FAILED", _("Failed")
 
 
+class ImportBatchStatus(models.TextChoices):
+    PENDING = "PENDING", _("Pending")
+    COMPLETED = "COMPLETED", _("Completed")
+    CONFIRMED = "CONFIRMED", _("Confirmed")
+    FAILED = "FAILED", _("Failed")
+
+
 class ImportType(models.TextChoices):
     ASSETS = "ASSETS", _("Assets")
     SOFTWARE_INSTALLATIONS = "SOFTWARE_INSTALLATIONS", _("Software installations")
@@ -97,7 +104,7 @@ class ReportExport(models.Model):
 
 
 class ImportBatch(models.Model):
-    """Metadata for an import preview workflow."""
+    """Metadata for an import preview and confirmation workflow."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     import_type = models.CharField(
@@ -114,8 +121,8 @@ class ImportBatch(models.Model):
     status = models.CharField(
         _("status"),
         max_length=20,
-        choices=ExchangeStatus.choices,
-        default=ExchangeStatus.PENDING,
+        choices=ImportBatchStatus.choices,
+        default=ImportBatchStatus.PENDING,
     )
     original_filename = models.CharField(_("original filename"), max_length=255)
     uploaded_by = models.ForeignKey(
@@ -126,10 +133,21 @@ class ImportBatch(models.Model):
         blank=True,
         verbose_name=_("uploaded by"),
     )
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="confirmed_import_batches",
+        null=True,
+        blank=True,
+        verbose_name=_("confirmed by"),
+    )
     total_rows = models.PositiveIntegerField(_("total rows"), default=0)
     valid_rows = models.PositiveIntegerField(_("valid rows"), default=0)
     invalid_rows = models.PositiveIntegerField(_("invalid rows"), default=0)
     duplicate_rows = models.PositiveIntegerField(_("duplicate rows"), default=0)
+    applied_rows = models.PositiveIntegerField(_("applied rows"), default=0)
+    skipped_rows = models.PositiveIntegerField(_("skipped rows"), default=0)
+    confirmation_reason = models.TextField(_("confirmation reason"), blank=True)
     notes = models.TextField(_("notes"), blank=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
     preview_completed_at = models.DateTimeField(
@@ -137,6 +155,7 @@ class ImportBatch(models.Model):
         null=True,
         blank=True,
     )
+    confirmed_at = models.DateTimeField(_("confirmed at"), null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -174,7 +193,17 @@ class ImportPreviewRow(models.Model):
     raw_data = models.JSONField(_("raw data"), default=dict)
     normalized_data = models.JSONField(_("normalized data"), default=dict, blank=True)
     errors = models.JSONField(_("errors"), default=list, blank=True)
+    target_object_type = models.CharField(
+        _("target object type"),
+        max_length=100,
+        blank=True,
+    )
+    target_object_id = models.CharField(
+        _("target object id"), max_length=100, blank=True
+    )
+    result_message = models.TextField(_("result message"), blank=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    applied_at = models.DateTimeField(_("applied at"), null=True, blank=True)
 
     class Meta:
         ordering = ["row_number"]

@@ -41,6 +41,7 @@ Review these threats before launch:
 
 - CI run for the release commit.
 - Docker image build and smoke test output.
+- Controlled CSV import confirmation evidence for assets, software installations and work logs.
 - Migration plan and rollback note.
 - PostgreSQL backup and restore drill result.
 - OSLK/KeePassXC restore/open drill result.
@@ -48,6 +49,9 @@ Review these threats before launch:
 - Performance smoke result for the expected MVP dataset.
 - UAT checklist result.
 - Deployment operator and approver names.
+
+Repository-verifiable release-candidate evidence is tracked in
+`docs/operations/mvp-release-candidate.md`.
 
 ## Go/no-go criteria
 

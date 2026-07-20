@@ -13,9 +13,10 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.models import User
-from apps.reports.forms import ImportPreviewForm, ReportExportForm
+from apps.reports.forms import ImportConfirmForm, ImportPreviewForm, ReportExportForm
 from apps.reports.models import ImportBatch
 from apps.reports.policies import (
+    can_confirm_import,
     can_export_report,
     can_preview_any_import,
     can_preview_import,
@@ -28,7 +29,11 @@ from apps.reports.selectors import (
     report_rows,
     report_title,
 )
-from apps.reports.services import generate_report_export, preview_csv_import
+from apps.reports.services import (
+    confirm_import_batch,
+    generate_report_export,
+    preview_csv_import,
+)
 
 
 def _request_user(request: HttpRequest) -> User:
@@ -142,4 +147,38 @@ def import_batch_detail(request: HttpRequest, batch_id: UUID) -> HttpResponse:
     )
     if not can_preview_import(user, batch.import_type):
         raise PermissionDenied
-    return render(request, "reports/import_batch_detail.html", {"batch": batch})
+    can_confirm_batch = can_confirm_import(user, batch.import_type)
+    return render(
+        request,
+        "reports/import_batch_detail.html",
+        {
+            "batch": batch,
+            "confirm_form": ImportConfirmForm(),
+            "can_confirm_batch": can_confirm_batch,
+        },
+    )
+
+
+@login_required
+@require_POST
+def import_batch_confirm(request: HttpRequest, batch_id: UUID) -> HttpResponse:
+    """Confirm a completed CSV import preview."""
+    user = _request_user(request)
+    batch = get_object_or_404(ImportBatch, pk=batch_id)
+    if not can_confirm_import(user, batch.import_type):
+        raise PermissionDenied
+    form = ImportConfirmForm(request.POST)
+    if form.is_valid():
+        try:
+            confirm_import_batch(
+                actor=user,
+                batch=batch,
+                reason=form.cleaned_data["reason"],
+            )
+        except ValidationError as exc:
+            messages.error(request, "; ".join(str(message) for message in exc.messages))
+        else:
+            messages.success(request, _("Імпорт підтверджено та застосовано."))
+    else:
+        messages.error(request, _("Вкажіть підставу підтвердження імпорту."))
+    return redirect("reports:import_batch_detail", batch_id=batch.pk)

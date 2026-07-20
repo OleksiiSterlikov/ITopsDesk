@@ -99,13 +99,15 @@ Reporting and controlled exchange reads live in `apps.reports.selectors`. Report
 permission-filtered source selectors from Service Desk, assets, software assets and work
 management; report views must not bypass those source-domain boundaries.
 
-Controlled export and import-preview workflows live in `apps.reports.services`. CSV exports are
-restricted by report type and field sensitivity, then create `ReportExport` metadata and audit
-events. CSV import previews create `ImportBatch` and `ImportPreviewRow` records with row-level
-validation errors and do not mutate operational records.
+Controlled export, import-preview and import-confirmation workflows live in
+`apps.reports.services`. CSV exports are restricted by report type and field sensitivity, then
+create `ReportExport` metadata and audit events. CSV import previews create `ImportBatch` and
+`ImportPreviewRow` records with row-level validation errors. CSV import confirmation applies only
+clean completed preview batches through domain services and records row-level result metadata.
 
 Reporting views are routed under `/reports/`. They orchestrate dashboard, report list/detail,
-CSV export and CSV import preview screens through forms, selectors, policies and service calls.
+CSV export, CSV import preview and CSV import confirmation screens through forms, selectors,
+policies and service calls.
 
 Production readiness checks start with `/health/` for liveness, `/health/ready/` for database and
 cache readiness, and `verify_permission_matrix` for role/report export policy verification.

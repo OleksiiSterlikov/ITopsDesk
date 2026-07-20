@@ -35,3 +35,13 @@ class ImportPreviewForm(forms.Form):
         if not uploaded_file.name.lower().endswith(".csv"):
             raise forms.ValidationError(_("Підтримується лише CSV файл."))
         return uploaded_file
+
+
+class ImportConfirmForm(forms.Form):
+    """Validate import confirmation intent."""
+
+    reason = forms.CharField(
+        label=_("Підстава підтвердження"),
+        widget=forms.Textarea(attrs={"rows": 3}),
+        max_length=1000,
+    )

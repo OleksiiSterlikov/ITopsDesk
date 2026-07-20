@@ -144,6 +144,11 @@ def can_preview_import(user: User | AnonymousUser, import_type: str) -> bool:
     return False
 
 
+def can_confirm_import(user: User | AnonymousUser, import_type: str) -> bool:
+    """Return whether a user can confirm a previewed import for a domain."""
+    return can_preview_import(user, import_type)
+
+
 def can_preview_any_import(user: User | AnonymousUser) -> bool:
     """Return whether a user can access the import preview workflow."""
     return any(

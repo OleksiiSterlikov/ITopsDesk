@@ -36,9 +36,30 @@
           <dt>{% translate "Дублікатів" %}</dt>
           <dd>{{ batch.duplicate_rows }}</dd>
         </div>
+        <div>
+          <dt>{% translate "Застосовано" %}</dt>
+          <dd>{{ batch.applied_rows }}</dd>
+        </div>
+        <div>
+          <dt>{% translate "Пропущено" %}</dt>
+          <dd>{{ batch.skipped_rows }}</dd>
+        </div>
       </dl>
     </div>
   </section>
+
+  {% if can_confirm_batch and batch.status == "COMPLETED" and batch.invalid_rows == 0 and batch.duplicate_rows == 0 %}
+    <section class="panel">
+      <div class="panel__header">{% translate "Підтвердження імпорту" %}</div>
+      <div class="panel__body">
+        <form method="post" action="{% url 'reports:import_batch_confirm' batch.pk %}" class="stack">
+          {% csrf_token %}
+          {{ confirm_form.as_p }}
+          <button class="button" type="submit">{% translate "Підтвердити та застосувати" %}</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
 
   <div class="panel">
     <div class="table-wrap">
@@ -48,6 +69,7 @@
             <th>{% translate "Рядок" %}</th>
             <th>{% translate "Статус" %}</th>
             <th>{% translate "Ключ" %}</th>
+            <th>{% translate "Результат" %}</th>
             <th>{% translate "Помилки" %}</th>
           </tr>
         </thead>
@@ -57,6 +79,7 @@
               <td>{{ row.row_number }}</td>
               <td><span class="badge">{{ row.get_status_display }}</span></td>
               <td>{{ row.matching_key|default:"-" }}</td>
+              <td>{{ row.result_message|default:"-" }}</td>
               <td>
                 {% if row.errors %}
                   <ul>
@@ -71,7 +94,7 @@
             </tr>
           {% empty %}
             <tr>
-              <td colspan="4">{% translate "Рядків немає." %}</td>
+              <td colspan="5">{% translate "Рядків немає." %}</td>
             </tr>
           {% endfor %}
         </tbody>

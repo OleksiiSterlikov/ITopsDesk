@@ -3,20 +3,21 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pytest
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
 
 from apps.accounts.models import User
-from apps.assets.models import AssetCategory, Manufacturer
+from apps.assets.models import Asset, AssetCategory, Manufacturer
 from apps.assets.services import create_asset
 from apps.audit.models import AuditEvent
 from apps.organizations.models import OrganizationUnit, RoleAssignment
 from apps.organizations.services import assign_role
 from apps.reports.models import (
     ImportBatch,
+    ImportBatchStatus,
     ImportRowStatus,
     ImportType,
     ReportExport,
@@ -34,10 +35,15 @@ from apps.reports.selectors import (
     dashboard_summary,
     report_rows,
 )
-from apps.reports.services import generate_report_export, preview_csv_import
+from apps.reports.services import (
+    confirm_import_batch,
+    generate_report_export,
+    preview_csv_import,
+)
 from apps.service_desk.models import TicketCategory, TicketPriority
 from apps.service_desk.services import create_ticket
 from apps.software_assets.models import (
+    SoftwareInstallation,
     SoftwareLicenseStatus,
     SoftwareLicenseType,
     SoftwareProduct,
@@ -47,7 +53,7 @@ from apps.software_assets.services import (
     create_license_entitlement,
     create_software_license,
 )
-from apps.work_management.models import WorkType
+from apps.work_management.models import WorkLog, WorkType
 from apps.work_management.services import assign_work_order, create_work_order
 
 
@@ -253,6 +259,139 @@ def test_csv_import_preview_records_row_errors_and_duplicates(
 
 
 @pytest.mark.django_db
+def test_confirm_asset_csv_import_creates_records_idempotently(
+    reports_setup: ReportsSetup,
+) -> None:
+    content = (
+        "inventory_number,serial_number,category_code,manufacturer_code,"
+        "responsible_unit_code\n"
+        "IMP-ASSET-001,IMP-SN-001,LAPTOP,DELL,IT\n"
+    )
+    batch = preview_csv_import(
+        actor=reports_setup.manager,
+        import_type=ImportType.ASSETS,
+        original_filename="assets.csv",
+        content=content,
+    )
+
+    confirmed = confirm_import_batch(
+        actor=reports_setup.manager,
+        batch=batch,
+        reason="Approved MVP import test",
+    )
+    repeated = confirm_import_batch(
+        actor=reports_setup.manager,
+        batch=confirmed,
+        reason="Repeated browser submit",
+    )
+
+    assert confirmed.status == ImportBatchStatus.CONFIRMED
+    assert repeated.status == ImportBatchStatus.CONFIRMED
+    assert Asset.objects.filter(inventory_number="IMP-ASSET-001").count() == 1
+    confirmed.refresh_from_db()
+    assert confirmed.applied_rows == 1
+    assert confirmed.skipped_rows == 0
+    row = confirmed.rows.get()
+    assert row.target_object_type == "assets.Asset"
+    assert row.applied_at is not None
+    assert (
+        AuditEvent.objects.filter(action="reports.import_batch.confirmed").count() == 1
+    )
+
+
+@pytest.mark.django_db
+def test_confirm_import_rejects_invalid_or_duplicate_rows(
+    reports_setup: ReportsSetup,
+) -> None:
+    batch = preview_csv_import(
+        actor=reports_setup.manager,
+        import_type=ImportType.ASSETS,
+        original_filename="assets.csv",
+        content="inventory_number,serial_number\nDUP-001,SN-1\nDUP-001,SN-2\n,\n",
+    )
+
+    with pytest.raises(ValidationError):
+        confirm_import_batch(
+            actor=reports_setup.manager,
+            batch=batch,
+            reason="Should be rejected",
+        )
+
+    assert batch.rows.filter(applied_at__isnull=False).count() == 0
+    assert Asset.objects.filter(inventory_number="DUP-001").count() == 0
+
+
+@pytest.mark.django_db
+def test_confirm_software_installation_csv_import(
+    reports_setup: ReportsSetup,
+) -> None:
+    target_asset = create_asset(
+        actor=reports_setup.manager,
+        category=AssetCategory.objects.get(code="LAPTOP"),
+        manufacturer=Manufacturer.objects.get(code="DELL"),
+        inventory_number="SW-IMP-ASSET-001",
+        serial_number="SW-IMP-SN-001",
+        responsible_unit=reports_setup.unit,
+    )
+    content = (
+        "vendor_code,product_name,target_asset_public_id,installed_at\n"
+        f"MICROSOFT,Windows Server,{target_asset.public_id},2026-07-20\n"
+    )
+    batch = preview_csv_import(
+        actor=reports_setup.manager,
+        import_type=ImportType.SOFTWARE_INSTALLATIONS,
+        original_filename="software.csv",
+        content=content,
+    )
+
+    confirmed = confirm_import_batch(
+        actor=reports_setup.manager,
+        batch=batch,
+        reason="Approved software import test",
+    )
+
+    assert confirmed.applied_rows == 1
+    assert SoftwareInstallation.objects.filter(
+        product__name="Windows Server",
+        target_asset=target_asset,
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_confirm_work_log_csv_import(
+    reports_setup: ReportsSetup,
+) -> None:
+    work_order = create_work_order(
+        actor=reports_setup.manager,
+        title="Import work log parent",
+        work_type=WorkType.objects.get(code="MAINTENANCE"),
+        organization_unit=reports_setup.unit,
+    )
+    content = (
+        "work_order_number,work_date,duration_minutes,performed_action,result\n"
+        f"{work_order.number},2026-07-20,30,Checked imported row,Done\n"
+    )
+    batch = preview_csv_import(
+        actor=reports_setup.manager,
+        import_type=ImportType.WORK_LOGS,
+        original_filename="work-logs.csv",
+        content=content,
+    )
+
+    confirmed = confirm_import_batch(
+        actor=reports_setup.manager,
+        batch=batch,
+        reason="Approved work log import test",
+    )
+
+    assert confirmed.applied_rows == 1
+    assert WorkLog.objects.filter(
+        work_order=work_order,
+        performed_action="Checked imported row",
+    ).exists()
+
+
+@pytest.mark.django_db
 def test_report_views_and_import_preview(
     client: Client, reports_setup: ReportsSetup
 ) -> None:
@@ -269,12 +408,20 @@ def test_report_views_and_import_preview(
     )
     upload = SimpleUploadedFile(
         "assets.csv",
-        b"inventory_number,serial_number\nWEB-001,WEB-SN-001\n",
+        (
+            b"inventory_number,serial_number,category_code,manufacturer_code\n"
+            b"WEB-001,WEB-SN-001,LAPTOP,DELL\n"
+        ),
         content_type="text/csv",
     )
     import_response = client.post(
         reverse("reports:import_preview"),
         {"import_type": ImportType.ASSETS, "file": upload},
+    )
+    batch = ImportBatch.objects.get(original_filename="assets.csv")
+    confirm_response = client.post(
+        reverse("reports:import_batch_confirm", args=[batch.pk]),
+        {"reason": "Approved web import test"},
     )
 
     assert dashboard_response.status_code == 200
@@ -282,7 +429,10 @@ def test_report_views_and_import_preview(
     assert export_response.status_code == 200
     assert export_response["Content-Type"].startswith("text/csv")
     assert import_response.status_code == 302
-    assert ImportBatch.objects.filter(original_filename="assets.csv").exists()
+    assert confirm_response.status_code == 302
+    batch.refresh_from_db()
+    assert batch.status == ImportBatchStatus.CONFIRMED
+    assert Asset.objects.filter(inventory_number="WEB-001").exists()
 
 
 @pytest.mark.django_db

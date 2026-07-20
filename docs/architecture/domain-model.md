@@ -178,9 +178,10 @@ Export payloads intentionally exclude license keys, unmasked secret values, raw 
 authentication data.
 
 CSV import preview records uploaded file metadata and parsed row-level validation results without
-changing operational records. Confirmed import processing is deferred until each domain has
-idempotent matching and confirmation rules; the approved design is documented in
-`docs/operations/controlled-imports.md`.
+changing operational records. CSV import confirmation adds the actor, timestamp, reason,
+applied/skipped counts and per-row target/result metadata. The MVP flow is create-only or
+already-matched skip, and applies rows through domain services for assets, software installations
+and work logs.
 
 `ScheduledReport` stores future scheduling metadata only. Automatic Celery beat delivery is not
 implemented in the initial Phase 6 slice.

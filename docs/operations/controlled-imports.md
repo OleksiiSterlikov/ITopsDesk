@@ -1,8 +1,8 @@
 # Controlled imports
 
-Controlled imports are privileged workflows. The current implementation supports CSV preview only;
-confirmed imports are designed here and must be implemented per domain before mass updates are
-enabled.
+Controlled imports are privileged workflows. The MVP release candidate supports CSV preview and
+safe CSV confirmation for create-only or already-matched rows. XLSX is intentionally deferred until
+after MVP because it requires a production dependency decision and additional parser hardening.
 
 ## Current implemented state
 
@@ -12,22 +12,42 @@ enabled.
 - Duplicate rows are detected within the uploaded payload where practical.
 - Preview creates audit event `reports.import_preview.created`.
 - Preview does not create, update or delete operational records.
+- Confirmation requires a completed preview batch, an explicit reason and current permission for
+  the import domain.
+- Confirmation rejects batches that contain invalid or duplicate preview rows.
+- Confirmation applies rows through domain services and creates audit event
+  `reports.import_batch.confirmed`.
+- Confirmation is idempotent at the batch level: an already confirmed batch is not applied again.
+- Row-level result metadata is retained on the original `ImportPreviewRow`.
 
-## Confirmed import design
+## CSV confirmation behavior
 
-Confirmed import processing must be a separate service-layer workflow after preview. A future
-confirmation service must:
+Asset CSV confirmation:
 
-- require a completed `ImportBatch`;
-- reject batches with invalid or duplicate rows unless an approved override workflow exists;
-- require an explicit confirmation reason;
-- process rows inside domain-specific service functions rather than direct model writes;
-- use stable matching keys and never match by non-unique display names only;
-- preserve idempotency through a batch identifier plus row number or approved external identifier;
-- create per-row result metadata without deleting the original preview row;
-- record audit events for preview confirmation, row application, rejected rows and rollback actions;
-- avoid storing license keys, passwords, tokens or raw attachment contents in import payloads;
-- run inside explicit transactions with clear partial-failure behavior.
+- matches existing assets by `public_id`, `inventory_number` or normalized `serial_number`;
+- skips already matched assets without changing them;
+- creates new assets through `apps.assets.services.create_asset`;
+- requires `category_code` and `manufacturer_code` for new assets;
+- supports optional `responsible_unit_code`, `hostname`, `mac_address`, `ip_address` and `notes`;
+- does not create external identifiers yet because that requires a dedicated identifier service.
+
+Software installation CSV confirmation:
+
+- matches `SoftwareProduct` by normalized `product_name`, optionally narrowed by `vendor_code`;
+- optionally matches `SoftwareVersion` by normalized `version`;
+- requires `target_asset_public_id` or `target_user`;
+- creates installations through `apps.software_assets.services.register_installation`;
+- marks the source as `IMPORT`;
+- rejects location-only rows until structured location matching is implemented.
+
+Work log CSV confirmation:
+
+- requires `work_order_number` or `ticket_number`;
+- requires ISO `work_date`, positive integer `duration_minutes`, `performed_action` and `result`;
+- creates logs through `apps.work_management.services.record_work_log`.
+
+The MVP confirmation flow is intentionally create-only. Broad update, overwrite, destructive or
+second-person override imports remain post-MVP work.
 
 ## Domain matching rules
 
@@ -62,6 +82,7 @@ Confirmed import processing must reject:
 - user-controlled file paths;
 - rows that identify target records only by non-unique names;
 - rows that would bypass service-layer audit or history workflows.
+- XLSX files in MVP; use CSV until the XLSX dependency and parser hardening decision is approved.
 
 ## Operational controls
 
