@@ -23,6 +23,9 @@ Initial deployment target: an internal server or virtual machine using Docker Co
 - Run `make production-readiness-check` before deploying a release candidate.
 - Use `/health/ready/` for reverse proxy or orchestrator readiness checks.
 - Complete the launch checklist in `docs/operations/production-readiness.md`.
+- Complete the staging or target dry-run in `docs/operations/staging-dry-run.md`.
+- Do not tag `v0.1.0` until `docs/operations/release-gate-signoff.md` records passed external
+  gates.
 
 ## External operational dependencies
 
@@ -43,3 +46,4 @@ ITOps Desk stores only reference metadata.
 6. Check `/health/ready/`.
 7. Verify static files, login, Service Desk, assets, software, work and reports pages.
 8. Keep rollback notes with the deployment record.
+9. Record external gate evidence before tagging the release.

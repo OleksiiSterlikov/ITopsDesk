@@ -141,5 +141,7 @@ PYTHON=.venv/bin/python make test
   controlled exchange plan.
 - `docs/plans/0009-production-hardening.md` records the Phase 7 production hardening plan.
 - `docs/plans/0010-mvp-gap-closure.md` records the MVP release-candidate gap closure plan.
+- `docs/plans/0011-post-mvp-backlog.md` records the post-MVP backlog.
 - `docs/architecture/` contains foundation architecture notes.
-- `docs/operations/` contains initial deployment, backup and monitoring notes.
+- `docs/operations/` contains deployment, staging dry-run, release gate, backup and monitoring
+  notes.

@@ -3,6 +3,19 @@
 Use this checklist before an MVP production launch. Record tester, date, environment and result for
 each item.
 
+## Sign-off record
+
+| Field | Value |
+| --- | --- |
+| Candidate commit |  |
+| Environment |  |
+| Tester |  |
+| Business approver |  |
+| IT approver |  |
+| Test date |  |
+| Result | Pending |
+| Blocking defects |  |
+
 ## Access
 
 - Requester can sign in and see only their own tickets.
@@ -64,3 +77,8 @@ each item.
 - Database restore drill is completed.
 - OSLK/KeePassXC restore/open drill is completed.
 - Production rollback procedure is understood by the deployment operator.
+
+## Final decision
+
+Record the final UAT result in `docs/operations/release-gate-signoff.md`. A release cannot be
+tagged while this checklist has blocking defects.

@@ -13,7 +13,7 @@ The implementation must preserve the modular monolith boundaries:
 - authorization in `apps.reports.policies`;
 - request orchestration in forms and views;
 - export/import preview audit records through `apps.audit`;
-- no mass update from imports until preview/confirmation/idempotency rules are tested.
+- no mass update from imports until preview, confirmation and idempotency rules are tested.
 
 ## Status
 
@@ -40,7 +40,7 @@ hardening slice below.
 
 - XLSX parsing or writing in the first implementation slice; adding `openpyxl` needs a separate
   dependency decision.
-- Confirmed import processing and mass update workflows.
+- Import update/overwrite and mass update workflows.
 - Scheduled report delivery through Celery beat.
 - Advanced charts or external BI tools.
 - Elasticsearch/OpenSearch.
@@ -74,7 +74,8 @@ TECHNICIAN_WORKLOAD
 - Import preview must record row-level errors and never mutate operational records.
 - Import preview must reject unknown import types and unsupported formats.
 - Duplicate rows must be detected within the uploaded preview payload where practical.
-- Import confirmation is deferred until idempotent update rules are implemented and tested.
+- Import confirmation must be idempotent and must not enable broad update/overwrite behavior
+  without a separate approved workflow.
 
 ## Policy checkpoints
 
@@ -104,6 +105,8 @@ TECHNICIAN_WORKLOAD
 5. Done: hide export action on report detail screens when the user cannot export that report type.
 6. Done: document confirmed import processing design in
    `docs/operations/controlled-imports.md`.
+7. Done: implement safe create-only CSV import confirmation for assets, software installations and
+   work logs in the MVP gap-closure slice.
 
 ## Validation
 
@@ -118,5 +121,4 @@ TECHNICIAN_WORKLOAD
 
 - XLSX support will require a dependency decision and file parsing hardening.
 - Scheduled reports must avoid leaking sensitive data in email or notification channels.
-- Confirmed import processing is designed but not implemented; it remains disabled until
-  domain-specific services and tests are added.
+- Import update/overwrite behavior remains post-MVP and requires second-person approval.

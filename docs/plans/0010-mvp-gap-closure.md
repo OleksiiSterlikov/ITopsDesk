@@ -69,7 +69,7 @@ complete from the repository alone.
 6. Done: document the CSV-only MVP decision.
 7. Done: add release-candidate checklist and gate evidence.
 8. Done: execute all repository-verifiable checks.
-9. Pending: commit and push the completed work.
+9. Done: commit and push the completed work in `0892cdc`.
 
 ## Remaining risks
 

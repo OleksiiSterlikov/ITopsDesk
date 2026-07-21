@@ -15,7 +15,7 @@ must still be completed before production launch.
 
 - Add a readiness endpoint that checks required runtime dependencies without exposing settings.
 - Add a permission matrix verification command and CI gate.
-- Document the Phase 6 confirmed import design before mass import processing is implemented.
+- Document the controlled import design and keep broad import update/overwrite behavior out of MVP.
 - Document production readiness, security review, backup/restore and monitoring expectations.
 - Document the initial performance baseline and measurement procedure.
 - Add a UAT checklist for critical MVP workflows.
@@ -38,7 +38,7 @@ must still be completed before production launch.
 3. Done: add `make permission-matrix-check` and `make production-readiness-check`.
 4. Done: include permission matrix verification in CI.
 5. Done: harden report export policy by report type and field sensitivity.
-6. Done: document confirmed import processing rules in `docs/operations/controlled-imports.md`.
+6. Done: document controlled import processing rules in `docs/operations/controlled-imports.md`.
 7. Done: document production readiness, backup/restore, monitoring and performance baseline.
 8. Done: update deployment, permissions, README and changelog.
 9. Done: add tests for readiness, permission matrix verification and reporting export policy.
@@ -68,4 +68,4 @@ must still be completed before production launch.
 - Review production environment variables and secret storage.
 - Capture UAT evidence for Service Desk, assets, software assets, work management and reporting.
 - Capture performance smoke measurements against representative data.
-- Decide whether XLSX exchange and scheduled report delivery are required for MVP launch.
+- Record all external gate evidence in `docs/operations/release-gate-signoff.md`.

@@ -34,12 +34,16 @@ launch:
 
 | Gate | Required owner | MVP RC status |
 | --- | --- | --- |
-| OSLK/KeePassXC restore/open drill | `OSLK-admin` | Pending external evidence. |
-| Business UAT sign-off | Business owner and IT lead | Pending external evidence. |
-| Production reverse proxy/TLS verification | DevOps | Pending target-environment evidence. |
+| OSLK/KeePassXC restore/open drill | `OSLK-admin` | Pending external evidence in `docs/operations/release-gate-signoff.md`. |
+| Business UAT sign-off | Business owner and IT lead | Pending external evidence in `docs/operations/release-gate-signoff.md`. |
+| Production reverse proxy/TLS verification | DevOps | Pending target-environment evidence in `docs/operations/release-gate-signoff.md`. |
+| Staging or target dry-run | DevOps | Local target-like dry-run prepared; target evidence pending in `docs/operations/release-gate-signoff.md`. |
 
 ## Go/no-go note
 
 The repository can be considered an MVP release candidate only after every repository-verifiable
 gate above is green. It is not production-approved until the external gates are complete and
 recorded by the responsible owners.
+
+`v0.1.0` must not be tagged until every external gate in
+`docs/operations/release-gate-signoff.md` is passed.

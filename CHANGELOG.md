@@ -4,6 +4,8 @@ All notable user-visible changes will be documented in this file.
 
 ## Unreleased
 
+- Added MVP release gate sign-off, staging dry-run documentation, staging environment template and
+  post-MVP backlog planning.
 - Added MVP gap-closure work with confirmed controlled CSV imports for assets, software
   installations and work logs, CSV-only exchange documentation and release-candidate gate evidence.
 - Added the Phase 6 closing and Phase 7 production hardening foundation with report-type and
