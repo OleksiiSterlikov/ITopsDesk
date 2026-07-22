@@ -1,0 +1,53 @@
+{% load i18n ui_labels %}
+
+{% if app_list %}
+  {% for app in app_list %}
+    <div class="app-{{ app.app_label }} module{% if app.app_url in request.path|urlencode %} current-app{% endif %}">
+      <table>
+        <caption>
+          {% with app_name=app.name|ui_label %}
+            <a href="{{ app.app_url }}" class="section" title="{% blocktranslate with name=app_name %}Моделі в застосунку {{ name }}{% endblocktranslate %}">{{ app_name }}</a>
+          {% endwith %}
+        </caption>
+        <thead class="visually-hidden">
+          <tr>
+            <th scope="col">{% translate "Назва моделі" %}</th>
+            <th scope="col">{% translate "Посилання додавання" %}</th>
+            <th scope="col">{% translate "Посилання перегляду або зміни списку" %}</th>
+          </tr>
+        </thead>
+        {% for model in app.models %}
+          {% with model_name=model.object_name|lower %}
+            <tr class="model-{{ model_name }}{% if model.admin_url in request.path|urlencode %} current-model{% endif %}">
+              <th scope="row" id="{{ app.app_label }}-{{ model_name }}">
+                {% if model.admin_url %}
+                  <a href="{{ model.admin_url }}"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>{{ model.name|ui_label }}</a>
+                {% else %}
+                  {{ model.name|ui_label }}
+                {% endif %}
+              </th>
+
+              {% if model.add_url %}
+                <td><a href="{{ model.add_url }}" class="addlink" aria-describedby="{{ app.app_label }}-{{ model_name }}">{% translate "Додати" %}</a></td>
+              {% else %}
+                <td></td>
+              {% endif %}
+
+              {% if model.admin_url and show_changelinks %}
+                {% if model.view_only %}
+                  <td><a href="{{ model.admin_url }}" class="viewlink" aria-describedby="{{ app.app_label }}-{{ model_name }}">{% translate "Переглянути" %}</a></td>
+                {% else %}
+                  <td><a href="{{ model.admin_url }}" class="changelink" aria-describedby="{{ app.app_label }}-{{ model_name }}">{% translate "Змінити" %}</a></td>
+                {% endif %}
+              {% elif show_changelinks %}
+                <td></td>
+              {% endif %}
+            </tr>
+          {% endwith %}
+        {% endfor %}
+      </table>
+    </div>
+  {% endfor %}
+{% else %}
+  <p>{% translate "У вас немає прав для перегляду або редагування." %}</p>
+{% endif %}
