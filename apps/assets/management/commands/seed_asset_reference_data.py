@@ -8,11 +8,11 @@ from django.db import transaction
 from apps.assets.models import AssetCategory, AssetModel, Manufacturer
 
 DEFAULT_CATEGORIES = [
-    ("LAPTOP", "Laptop", True, True),
-    ("DESKTOP", "Desktop", True, True),
-    ("MONITOR", "Monitor", True, True),
-    ("PRINTER", "Printer", True, True),
-    ("NETWORK", "Network equipment", True, True),
+    ("LAPTOP", "Ноутбук", True, True),
+    ("DESKTOP", "Настільний ПК", True, True),
+    ("MONITOR", "Монітор", True, True),
+    ("PRINTER", "Принтер", True, True),
+    ("NETWORK", "Мережеве обладнання", True, True),
 ]
 
 DEFAULT_MANUFACTURERS = [

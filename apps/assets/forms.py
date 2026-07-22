@@ -20,6 +20,7 @@ from apps.assets.models import (
 from apps.locations.models import Rack, Room
 from apps.organizations.models import OrganizationUnit
 from apps.service_desk.models import Ticket
+from apps.ui_labels import localized_choices
 
 
 class AssetCreateForm(forms.Form):
@@ -50,12 +51,12 @@ class AssetCreateForm(forms.Form):
     )
     lifecycle_status = forms.ChoiceField(
         label=_("Статус"),
-        choices=AssetLifecycleStatus.choices,
+        choices=localized_choices(AssetLifecycleStatus.choices),
         initial=AssetLifecycleStatus.DRAFT,
     )
     condition = forms.ChoiceField(
         label=_("Стан"),
-        choices=AssetCondition.choices,
+        choices=localized_choices(AssetCondition.choices),
         initial=AssetCondition.UNKNOWN,
     )
     current_location_room = forms.ModelChoiceField(
@@ -226,7 +227,7 @@ class AssetStatusChangeForm(forms.Form):
 
     new_status = forms.ChoiceField(
         label=_("Новий статус"),
-        choices=AssetLifecycleStatus.choices,
+        choices=localized_choices(AssetLifecycleStatus.choices),
     )
     reason = forms.CharField(label=_("Причина"), widget=forms.Textarea)
 
@@ -247,7 +248,7 @@ class AssetTicketLinkForm(forms.Form):
     ticket = forms.ModelChoiceField(label=_("Заявка"), queryset=Ticket.objects.none())
     link_type = forms.ChoiceField(
         label=_("Тип зв'язку"),
-        choices=AssetTicketLink.LinkType.choices,
+        choices=localized_choices(AssetTicketLink.LinkType.choices),
         initial=AssetTicketLink.LinkType.AFFECTS,
     )
 

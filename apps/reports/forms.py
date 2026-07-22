@@ -8,6 +8,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.reports.models import ExportFormat, ImportType
+from apps.ui_labels import localized_choices
 
 MAX_IMPORT_PREVIEW_SIZE_BYTES = 1024 * 1024
 
@@ -25,7 +26,10 @@ class ReportExportForm(forms.Form):
 class ImportPreviewForm(forms.Form):
     """Validate CSV import preview request."""
 
-    import_type = forms.ChoiceField(label=_("Тип імпорту"), choices=ImportType.choices)
+    import_type = forms.ChoiceField(
+        label=_("Тип імпорту"),
+        choices=localized_choices(ImportType.choices),
+    )
     file = forms.FileField(label=_("CSV файл"))
 
     def clean_file(self) -> Any:

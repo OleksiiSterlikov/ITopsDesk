@@ -8,10 +8,14 @@ from django.db import transaction
 from apps.work_management.models import WorkType
 
 DEFAULT_WORK_TYPES = [
-    ("INCIDENT", "Incident work", "Work performed while resolving an incident."),
-    ("INSTALLATION", "Installation", "Installation or commissioning work."),
-    ("MAINTENANCE", "Maintenance", "Preventive or corrective maintenance."),
-    ("INSPECTION", "Inspection", "Inspection, verification or audit work."),
+    ("INCIDENT", "Робота за інцидентом", "Робота під час вирішення інциденту."),
+    ("INSTALLATION", "Встановлення", "Встановлення або введення в експлуатацію."),
+    (
+        "MAINTENANCE",
+        "Обслуговування",
+        "Планове або коригувальне обслуговування.",
+    ),
+    ("INSPECTION", "Огляд", "Огляд, перевірка або аудит."),
 ]
 
 

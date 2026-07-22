@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui_labels %}
 
 {% block title %}{{ ticket.number }} · ITOps Desk{% endblock %}
 
@@ -19,11 +19,11 @@
         <dl class="meta-list">
           <div>
             <dt>{% translate "Статус" %}</dt>
-            <dd><span class="badge">{{ ticket.status.name }}</span></dd>
+            <dd><span class="badge">{{ ticket.status.name|ui_label }}</span></dd>
           </div>
           <div>
             <dt>{% translate "Пріоритет" %}</dt>
-            <dd>{{ ticket.priority.name }}</dd>
+            <dd>{{ ticket.priority.name|ui_label }}</dd>
           </div>
           <div>
             <dt>{% translate "Заявник" %}</dt>
@@ -129,7 +129,7 @@
     <div class="panel__body timeline">
       {% for event in ticket.history.all %}
         <article class="timeline-item">
-          <strong>{{ event.event_type }}</strong>
+          <strong>{{ event.event_type|ui_label }}</strong>
           <span class="muted">{{ event.created_at|date:"Y-m-d H:i" }}</span>
           <div>{{ event.actor|default:"-" }}</div>
           {% if event.reason %}<p>{{ event.reason }}</p>{% endif %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui_labels %}
 
 {% block title %}{{ product.name }} · ITOps Desk{% endblock %}
 
@@ -19,15 +19,15 @@
         <dl class="meta-list">
           <div>
             <dt>{% translate "Ліцензування" %}</dt>
-            <dd>{{ product.get_licensing_model_display }}</dd>
+            <dd>{{ product.get_licensing_model_display|ui_label }}</dd>
           </div>
           <div>
             <dt>{% translate "Погодження" %}</dt>
-            <dd><span class="badge">{{ product.get_approval_state_display }}</span></dd>
+            <dd><span class="badge">{{ product.get_approval_state_display|ui_label }}</span></dd>
           </div>
           <div>
             <dt>{% translate "Підтримка" %}</dt>
-            <dd>{{ product.get_support_status_display }}</dd>
+            <dd>{{ product.get_support_status_display|ui_label }}</dd>
           </div>
           <div>
             <dt>{% translate "Ідентифікатор" %}</dt>
@@ -85,8 +85,8 @@
             {% for license in licenses %}
               <tr>
                 <td>{{ license.license_identifier }}</td>
-                <td>{{ license.get_license_type_display }}</td>
-                <td><span class="badge">{{ license.get_status_display }}</span></td>
+                <td>{{ license.get_license_type_display|ui_label }}</td>
+                <td><span class="badge">{{ license.get_status_display|ui_label }}</span></td>
                 <td>{{ license.valid_until|default:"-" }}</td>
               </tr>
               {% if can_manage_catalog %}
@@ -164,7 +164,7 @@
             <tr>
               <td>{{ installation.version|default:"-" }}</td>
               <td>{{ installation.target_asset|default:installation.target_user|default:installation.target_unit|default:installation.target_room|default:installation.target_rack|default:"-" }}</td>
-              <td><span class="badge">{{ installation.get_lifecycle_state_display }}</span></td>
+              <td><span class="badge">{{ installation.get_lifecycle_state_display|ui_label }}</span></td>
               <td>{{ installation.last_verified_at|default:"-" }}</td>
               <td>
                 {% if can_manage_catalog %}
@@ -200,7 +200,7 @@
         {% for link in product.ticket_links.all %}
           <li>
             <a href="{% url 'service_desk:ticket_detail' link.ticket.pk %}">{{ link.ticket.number }}</a>
-            <span class="muted">{{ link.get_link_type_display }}</span>
+            <span class="muted">{{ link.get_link_type_display|ui_label }}</span>
           </li>
         {% empty %}
           <li class="muted">{% translate "Пов'язаних заявок немає." %}</li>

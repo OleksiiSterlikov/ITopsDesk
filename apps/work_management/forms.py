@@ -12,6 +12,7 @@ from apps.assets.models import Asset
 from apps.locations.models import Rack, Room
 from apps.organizations.models import OrganizationUnit, Team
 from apps.service_desk.models import Ticket
+from apps.ui_labels import localized_choices
 from apps.work_management.models import WorkOrderPriority, WorkType
 
 
@@ -30,7 +31,7 @@ class WorkOrderForm(forms.Form):
     )
     priority = forms.ChoiceField(
         label=_("Пріоритет"),
-        choices=WorkOrderPriority.choices,
+        choices=localized_choices(WorkOrderPriority.choices),
     )
     ticket = forms.ModelChoiceField(
         label=_("Заявка"),

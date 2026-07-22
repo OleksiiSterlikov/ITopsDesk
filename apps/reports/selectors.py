@@ -22,6 +22,7 @@ from apps.software_assets.selectors import (
     license_compliance_rows,
     licenses_visible_to_user,
 )
+from apps.ui_labels import display_label
 from apps.work_management.models import WorkOrderStatus
 from apps.work_management.selectors import (
     technician_workload_rows,
@@ -113,7 +114,7 @@ REPORT_FIELD_DEFINITIONS: dict[str, list[ReportFieldDefinition]] = {
 
 def available_report_types() -> list[tuple[str, str]]:
     """Return report types exposed in the UI."""
-    return [(value, str(label)) for value, label in ReportType.choices]
+    return [(value, display_label(label)) for value, label in ReportType.choices]
 
 
 def dashboard_summary(user: User | AnonymousUser) -> DashboardSummary:
@@ -164,23 +165,35 @@ def report_rows(user: User | AnonymousUser, report_type: str) -> list[ReportRow]
     if report_type == ReportType.DASHBOARD_SUMMARY:
         summary = dashboard_summary(user)
         return [
-            {"metric": _("Open tickets"), "value": summary.open_tickets},
-            {"metric": _("Overdue tickets"), "value": summary.overdue_tickets},
-            {"metric": _("Visible assets"), "value": summary.visible_assets},
-            {"metric": _("Assets in use"), "value": summary.assets_in_use},
+            {"metric": display_label(_("Open tickets")), "value": summary.open_tickets},
             {
-                "metric": _("Expiring warranties"),
+                "metric": display_label(_("Overdue tickets")),
+                "value": summary.overdue_tickets,
+            },
+            {
+                "metric": display_label(_("Visible assets")),
+                "value": summary.visible_assets,
+            },
+            {
+                "metric": display_label(_("Assets in use")),
+                "value": summary.assets_in_use,
+            },
+            {
+                "metric": display_label(_("Expiring warranties")),
                 "value": summary.expiring_warranties,
             },
             {
-                "metric": _("Visible software licenses"),
+                "metric": display_label(_("Visible software licenses")),
                 "value": summary.visible_software_licenses,
             },
             {
-                "metric": _("Expiring software licenses"),
+                "metric": display_label(_("Expiring software licenses")),
                 "value": summary.expiring_software_licenses,
             },
-            {"metric": _("Active work orders"), "value": summary.active_work_orders},
+            {
+                "metric": display_label(_("Active work orders")),
+                "value": summary.active_work_orders,
+            },
         ]
     if report_type == ReportType.TICKETS_BY_STATUS:
         return _status_rows(
@@ -195,7 +208,7 @@ def report_rows(user: User | AnonymousUser, report_type: str) -> list[ReportRow]
         status_labels = dict(AssetLifecycleStatus.choices)
         return [
             {
-                "status": str(
+                "status": display_label(
                     status_labels.get(row["lifecycle_status"], row["lifecycle_status"])
                 ),
                 "count": row["count"],
@@ -211,7 +224,9 @@ def report_rows(user: User | AnonymousUser, report_type: str) -> list[ReportRow]
         status_labels = dict(WorkOrderStatus.choices)
         return [
             {
-                "status": str(status_labels.get(row["status"], row["status"])),
+                "status": display_label(
+                    status_labels.get(row["status"], row["status"])
+                ),
                 "count": row["count"],
             }
             for row in work_orders_visible_to_user(user)
@@ -223,7 +238,7 @@ def report_rows(user: User | AnonymousUser, report_type: str) -> list[ReportRow]
         return [
             {
                 "technician": row["assignments__assigned_to__username"]
-                or _("Unassigned"),
+                or display_label(_("Unassigned")),
                 "active_work_order_count": row["active_work_order_count"],
             }
             for row in technician_workload_rows(user)
@@ -259,7 +274,7 @@ def report_title(report_type: str) -> str:
     label = report_labels.get(report_type)
     if label is None:
         raise ValidationError(_("Unsupported report type."))
-    return str(label)
+    return display_label(label)
 
 
 def _status_rows(
@@ -268,7 +283,7 @@ def _status_rows(
     label_key: str,
 ) -> list[ReportRow]:
     return [
-        {"status": row[label_key] or _("Unknown"), "count": row["count"]}
+        {"status": display_label(row[label_key] or _("Unknown")), "count": row["count"]}
         for row in queryset.order_by(label_key)
     ]
 

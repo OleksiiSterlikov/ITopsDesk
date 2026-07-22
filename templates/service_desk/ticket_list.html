@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui_labels %}
 
 {% block title %}{% translate "Заявки" %} · ITOps Desk{% endblock %}
 
@@ -22,7 +22,7 @@
         <select id="status" name="status">
           <option value="">{% translate "Усі" %}</option>
           {% for status in statuses %}
-            <option value="{{ status.code }}" {% if selected_status == status.code %}selected{% endif %}>{{ status.name }}</option>
+            <option value="{{ status.code }}" {% if selected_status == status.code %}selected{% endif %}>{{ status.name|ui_label }}</option>
           {% endfor %}
         </select>
       </div>
@@ -31,7 +31,7 @@
         <select id="priority" name="priority">
           <option value="">{% translate "Усі" %}</option>
           {% for priority in priorities %}
-            <option value="{{ priority.code }}" {% if selected_priority == priority.code %}selected{% endif %}>{{ priority.name }}</option>
+            <option value="{{ priority.code }}" {% if selected_priority == priority.code %}selected{% endif %}>{{ priority.name|ui_label }}</option>
           {% endfor %}
         </select>
       </div>
@@ -67,8 +67,8 @@
             <tr>
               <td><a href="{% url 'service_desk:ticket_detail' ticket.pk %}">{{ ticket.number }}</a></td>
               <td>{{ ticket.title }}</td>
-              <td><span class="badge">{{ ticket.status.name }}</span></td>
-              <td>{{ ticket.priority.name }}</td>
+              <td><span class="badge">{{ ticket.status.name|ui_label }}</span></td>
+              <td>{{ ticket.priority.name|ui_label }}</td>
               <td>{{ ticket.queue|default:"-" }}</td>
               <td>{{ ticket.assigned_to|default:"-" }}</td>
               <td>{{ ticket.created_at|date:"Y-m-d H:i" }}</td>

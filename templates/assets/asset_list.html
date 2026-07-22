@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui_labels %}
 
 {% block title %}{% translate "Активи" %} · ITOps Desk{% endblock %}
 
@@ -22,7 +22,7 @@
         <select id="status" name="status">
           <option value="">{% translate "Усі" %}</option>
           {% for value, label in statuses %}
-            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label|ui_label }}</option>
           {% endfor %}
         </select>
       </div>
@@ -60,7 +60,7 @@
               <td>{{ asset.category.name }}</td>
               <td>{{ asset.model|default:"-" }}</td>
               <td>{{ asset.serial_number|default:"-" }}</td>
-              <td><span class="badge">{{ asset.get_lifecycle_status_display }}</span></td>
+              <td><span class="badge">{{ asset.get_lifecycle_status_display|ui_label }}</span></td>
               <td>{{ asset.assigned_user|default:"-" }}</td>
               <td>{{ asset.current_location_rack|default:asset.current_location_room|default:"-" }}</td>
             </tr>

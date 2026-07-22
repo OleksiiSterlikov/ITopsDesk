@@ -25,6 +25,7 @@ from apps.reports.policies import (
 from apps.reports.selectors import (
     available_report_types,
     dashboard_summary,
+    report_field_definitions,
     report_field_names,
     report_rows,
     report_title,
@@ -34,6 +35,7 @@ from apps.reports.services import (
     generate_report_export,
     preview_csv_import,
 )
+from apps.ui_labels import display_label
 
 
 def _request_user(request: HttpRequest) -> User:
@@ -78,6 +80,10 @@ def report_detail(request: HttpRequest, report_type: str) -> HttpResponse:
     try:
         rows = report_rows(user, report_type)
         fields = report_field_names(report_type)
+        field_labels = [
+            display_label(field.label)
+            for field in report_field_definitions(report_type)
+        ]
         title = report_title(report_type)
     except ValidationError as exc:
         raise Http404 from exc
@@ -85,6 +91,7 @@ def report_detail(request: HttpRequest, report_type: str) -> HttpResponse:
         "report_type": report_type,
         "title": title,
         "fields": fields,
+        "field_labels": field_labels,
         "table_rows": [[row.get(field, "") for field in fields] for row in rows],
         "export_form": ReportExportForm(),
         "can_export_current_report": can_export_report(user, report_type),

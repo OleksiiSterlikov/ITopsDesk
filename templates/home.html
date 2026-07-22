@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "ITOps Desk" %} · {% translate "Стартова сторінка" %}{% endblock %}
+
+{% block content %}
+  <section class="home-hero">
+    <div class="home-hero__content">
+      <p class="eyebrow">{% translate "Внутрішній IT Service Desk" %}</p>
+      <h1>{% translate "ITOps Desk" %}</h1>
+      <p class="home-hero__lead">
+        {% translate "Створюйте заявки, відстежуйте виконання робіт і керуйте IT-активами в єдиному робочому просторі." %}
+      </p>
+      <div class="home-actions">
+        <a class="button" href="{% url 'service_desk:ticket_create' %}">{% translate "Залишити заявку" %}</a>
+        {% if user.is_authenticated %}
+          <a class="button button--secondary" href="{% url 'service_desk:ticket_list' %}">{% translate "Перейти до заявок" %}</a>
+        {% else %}
+          <a class="button button--secondary" href="{% url 'login' %}">{% translate "Вхід для адмінів, менеджерів і техперсоналу" %}</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="home-shortcuts" aria-label="{% translate 'Основні розділи' %}">
+    <a href="{% url 'service_desk:ticket_list' %}">
+      <strong>{% translate "Заявки" %}</strong>
+      <span>{% translate "Створення, призначення, коментарі та історія." %}</span>
+    </a>
+    <a href="{% url 'assets:asset_list' %}">
+      <strong>{% translate "Активи" %}</strong>
+      <span>{% translate "Облік обладнання, переміщень і відповідальних." %}</span>
+    </a>
+    <a href="{% url 'software_assets:product_list' %}">
+      <strong>{% translate "ПЗ" %}</strong>
+      <span>{% translate "Каталог продуктів, ліцензій та інсталяцій." %}</span>
+    </a>
+    <a href="{% url 'reports:dashboard' %}">
+      <strong>{% translate "Звіти" %}</strong>
+      <span>{% translate "Операційні показники та контрольований обмін." %}</span>
+    </a>
+  </section>
+{% endblock %}

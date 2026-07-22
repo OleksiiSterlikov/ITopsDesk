@@ -111,14 +111,23 @@ def test_ticket_list_shows_only_visible_tickets(
 def test_ticket_create_view_uses_service_layer(
     client: Client,
     service_desk_view_setup: ServiceDeskViewSetup,
+    settings: Any,
+    tmp_path: Path,
 ) -> None:
+    settings.MEDIA_ROOT = tmp_path
     client.force_login(service_desk_view_setup.requester)
+    screenshot = SimpleUploadedFile(
+        "screenshot.png",
+        b"fake image bytes",
+        content_type="image/png",
+    )
 
     response = client.post(
         reverse("service_desk:ticket_create"),
         data={
             "title": "Cannot connect VPN",
             "description": "VPN client fails during login.",
+            "description_image": screenshot,
             "category": str(service_desk_view_setup.category.pk),
             "priority": str(service_desk_view_setup.priority.pk),
             "queue": str(service_desk_view_setup.queue.pk),
@@ -133,6 +142,7 @@ def test_ticket_create_view_uses_service_layer(
         args=[ticket.pk],
     )
     assert ticket.history.filter(event_type="CREATED").exists()
+    assert ticket.attachments.filter(original_filename="screenshot.png").exists()
 
 
 @pytest.mark.django_db

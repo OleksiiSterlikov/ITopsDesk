@@ -6,9 +6,10 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from config.views import health, readiness
+from config.views import health, home, readiness
 
 urlpatterns = [
+    path("", home, name="home"),
     path(
         "accounts/login/",
         auth_views.LoginView.as_view(template_name="registration/login.html"),

@@ -8,6 +8,7 @@ from uuid import UUID
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.files.uploadedfile import UploadedFile
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -105,7 +106,7 @@ def ticket_create(request: HttpRequest) -> HttpResponse:
     if not can_create_ticket(user):
         raise PermissionDenied
 
-    form = TicketCreateForm(request.POST or None)
+    form = TicketCreateForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         ticket = create_ticket(
             actor=user,
@@ -122,6 +123,21 @@ def ticket_create(request: HttpRequest) -> HttpResponse:
             ),
             location_room=cast(Room | None, form.cleaned_data["location_room"]),
         )
+        description_image = cast(
+            UploadedFile | None,
+            form.cleaned_data.get("description_image"),
+        )
+        if description_image is not None:
+            attach_ticket_file(
+                actor=user,
+                ticket=ticket,
+                attachment=AttachmentInput(
+                    file=description_image,
+                    original_filename=description_image.name or "description-image",
+                    content_type=getattr(description_image, "content_type", ""),
+                    size=description_image.size or 0,
+                ),
+            )
         messages.success(request, "Заявку створено.")
         return redirect("service_desk:ticket_detail", ticket_id=ticket.pk)
 

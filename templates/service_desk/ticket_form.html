@@ -9,7 +9,7 @@
     <a class="button button--secondary" href="{% url 'service_desk:ticket_list' %}">{% translate "До списку" %}</a>
   </div>
 
-  <form class="panel" method="post">
+  <form class="panel" method="post" enctype="multipart/form-data">
     <div class="panel__body">
       {% csrf_token %}
       {% include "service_desk/_form_fields.html" %}

@@ -28,6 +28,7 @@ from apps.software_assets.models import (
     SoftwareVendor,
     SoftwareVersion,
 )
+from apps.ui_labels import localized_choices
 
 
 class SoftwareProductForm(forms.Form):
@@ -44,15 +45,15 @@ class SoftwareProductForm(forms.Form):
     )
     licensing_model = forms.ChoiceField(
         label=_("Модель ліцензування"),
-        choices=SoftwareLicensingModel.choices,
+        choices=localized_choices(SoftwareLicensingModel.choices),
     )
     approval_state = forms.ChoiceField(
         label=_("Стан погодження"),
-        choices=SoftwareApprovalState.choices,
+        choices=localized_choices(SoftwareApprovalState.choices),
     )
     support_status = forms.ChoiceField(
         label=_("Підтримка"),
-        choices=SoftwareSupportStatus.choices,
+        choices=localized_choices(SoftwareSupportStatus.choices),
     )
     notes = forms.CharField(label=_("Нотатки"), widget=forms.Textarea, required=False)
 
@@ -74,9 +75,12 @@ class SoftwareLicenseForm(forms.Form):
     )
     license_type = forms.ChoiceField(
         label=_("Тип ліцензії"),
-        choices=SoftwareLicenseType.choices,
+        choices=localized_choices(SoftwareLicenseType.choices),
     )
-    status = forms.ChoiceField(label=_("Статус"), choices=SoftwareLicenseStatus.choices)
+    status = forms.ChoiceField(
+        label=_("Статус"),
+        choices=localized_choices(SoftwareLicenseStatus.choices),
+    )
     valid_from = forms.DateField(label=_("Дійсна з"), required=False)
     valid_until = forms.DateField(label=_("Дійсна до"), required=False)
     support_end_date = forms.DateField(label=_("Підтримка до"), required=False)
@@ -121,7 +125,10 @@ class LicenseEntitlementForm(forms.Form):
 class LicenseSecretReferenceForm(forms.Form):
     """Validate license secret reference metadata."""
 
-    provider = forms.ChoiceField(label=_("Провайдер"), choices=SecretProvider.choices)
+    provider = forms.ChoiceField(
+        label=_("Провайдер"),
+        choices=localized_choices(SecretProvider.choices),
+    )
     provider_name = forms.CharField(
         label=_("Назва провайдера"),
         max_length=120,
@@ -183,12 +190,15 @@ class SoftwareInstallationForm(forms.Form):
     )
     installation_type = forms.ChoiceField(
         label=_("Тип інсталяції"),
-        choices=InstallationType.choices,
+        choices=localized_choices(InstallationType.choices),
     )
-    source = forms.ChoiceField(label=_("Джерело"), choices=InstallationSource.choices)
+    source = forms.ChoiceField(
+        label=_("Джерело"),
+        choices=localized_choices(InstallationSource.choices),
+    )
     lifecycle_state = forms.ChoiceField(
         label=_("Стан"),
-        choices=InstallationLifecycleState.choices,
+        choices=localized_choices(InstallationLifecycleState.choices),
     )
     installed_at = forms.DateField(label=_("Дата інсталяції"), required=False)
     confidence = forms.IntegerField(label=_("Довіра"), min_value=0, max_value=100)
@@ -252,7 +262,7 @@ class SoftwareTicketLinkForm(forms.Form):
     ticket = forms.ModelChoiceField(label=_("Заявка"), queryset=Ticket.objects.none())
     link_type = forms.ChoiceField(
         label=_("Тип зв'язку"),
-        choices=SoftwareTicketLink.LinkType.choices,
+        choices=localized_choices(SoftwareTicketLink.LinkType.choices),
         initial=SoftwareTicketLink.LinkType.AFFECTS,
     )
 

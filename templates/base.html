@@ -10,14 +10,23 @@
   <body>
     <header class="app-header">
       <div class="app-header__inner">
-        <a class="app-brand" href="{% url 'service_desk:ticket_list' %}">{% translate "ITOps Desk" %}</a>
+        <a class="app-brand" href="{% url 'home' %}">{% translate "ITOps Desk" %}</a>
         <nav class="app-nav" aria-label="{% translate 'Основна навігація' %}">
-          <a href="{% url 'service_desk:ticket_list' %}">{% translate "Заявки" %}</a>
-          <a href="{% url 'assets:asset_list' %}">{% translate "Активи" %}</a>
-          <a href="{% url 'software_assets:product_list' %}">{% translate "ПЗ" %}</a>
-          <a href="{% url 'work_management:work_order_list' %}">{% translate "Роботи" %}</a>
-          <a href="{% url 'reports:dashboard' %}">{% translate "Звіти" %}</a>
-          <a href="/admin/">{% translate "Адміністрування" %}</a>
+          {% if user.is_authenticated %}
+            <a href="{% url 'service_desk:ticket_list' %}">{% translate "Заявки" %}</a>
+            <a href="{% url 'assets:asset_list' %}">{% translate "Активи" %}</a>
+            <a href="{% url 'software_assets:product_list' %}">{% translate "ПЗ" %}</a>
+            <a href="{% url 'work_management:work_order_list' %}">{% translate "Роботи" %}</a>
+            <a href="{% url 'reports:dashboard' %}">{% translate "Звіти" %}</a>
+            <a href="/admin/">{% translate "Адміністрування" %}</a>
+            <form class="app-nav__form" method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button class="link-button" type="submit">{% translate "Вийти" %}</button>
+            </form>
+          {% else %}
+            <a href="{% url 'service_desk:ticket_create' %}">{% translate "Залишити заявку" %}</a>
+            <a href="{% url 'login' %}">{% translate "Вхід для персоналу" %}</a>
+          {% endif %}
         </nav>
       </div>
     </header>

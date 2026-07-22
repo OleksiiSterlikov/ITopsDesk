@@ -52,6 +52,7 @@ from apps.organizations.models import OrganizationUnit
 from apps.service_desk.models import Ticket
 from apps.service_desk.policies import can_view_ticket
 from apps.service_desk.selectors import tickets_visible_to_user
+from apps.ui_labels import localized_choices
 
 
 def _request_user(request: HttpRequest) -> User:
@@ -94,7 +95,7 @@ def asset_list(request: HttpRequest) -> HttpResponse:
         "query": query,
         "selected_status": status,
         "selected_category": category_id,
-        "statuses": AssetLifecycleStatus.choices,
+        "statuses": localized_choices(AssetLifecycleStatus.choices),
         "categories": AssetCategory.objects.filter(is_active=True),
         "can_create": can_access_asset_create(user),
     }

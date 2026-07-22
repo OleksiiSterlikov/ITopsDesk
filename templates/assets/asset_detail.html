@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui_labels %}
 
 {% block title %}{{ asset.inventory_number|default:asset.public_id }} · ITOps Desk{% endblock %}
 
@@ -19,11 +19,11 @@
         <dl class="meta-list">
           <div>
             <dt>{% translate "Статус" %}</dt>
-            <dd><span class="badge">{{ asset.get_lifecycle_status_display }}</span></dd>
+            <dd><span class="badge">{{ asset.get_lifecycle_status_display|ui_label }}</span></dd>
           </div>
           <div>
             <dt>{% translate "Стан" %}</dt>
-            <dd>{{ asset.get_condition_display }}</dd>
+            <dd>{{ asset.get_condition_display|ui_label }}</dd>
           </div>
           <div>
             <dt>{% translate "Серійний номер" %}</dt>
@@ -103,7 +103,7 @@
       <div class="panel__body">
         <ul>
           {% for identifier in asset.identifiers.all %}
-            <li>{{ identifier.get_identifier_type_display }}: {{ identifier.value }}</li>
+            <li>{{ identifier.get_identifier_type_display|ui_label }}: {{ identifier.value }}</li>
           {% empty %}
             <li class="muted">{% translate "Ідентифікаторів немає." %}</li>
           {% endfor %}
@@ -118,7 +118,7 @@
           {% for link in asset.ticket_links.all %}
             <li>
               <a href="{% url 'service_desk:ticket_detail' link.ticket.pk %}">{{ link.ticket.number }}</a>
-              <span class="muted">{{ link.get_link_type_display }}</span>
+              <span class="muted">{{ link.get_link_type_display|ui_label }}</span>
             </li>
           {% empty %}
             <li class="muted">{% translate "Пов'язаних заявок немає." %}</li>

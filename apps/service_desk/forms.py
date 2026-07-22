@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, cast
 
 from django import forms
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
 from django.utils.translation import gettext_lazy as _
 
@@ -12,12 +14,17 @@ from apps.accounts.models import User
 from apps.locations.models import Room
 from apps.organizations.models import OrganizationUnit, Team
 from apps.service_desk.models import (
+    MAX_ATTACHMENT_SIZE_BYTES,
     Ticket,
     TicketCategory,
     TicketPriority,
     TicketQueue,
 )
 from apps.service_desk.services import ALLOWED_STATUS_TRANSITIONS
+from apps.ui_labels import display_label
+
+DESCRIPTION_IMAGE_EXTENSIONS = ["jpeg", "jpg", "png"]
+DESCRIPTION_IMAGE_CONTENT_TYPES = {"image/jpeg", "image/png"}
 
 
 class TicketCreateForm(forms.Form):
@@ -25,6 +32,12 @@ class TicketCreateForm(forms.Form):
 
     title = forms.CharField(label=_("Тема"), max_length=255)
     description = forms.CharField(label=_("Опис"), widget=forms.Textarea)
+    description_image = forms.FileField(
+        label=_("Зображення до опису"),
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg"}),
+        help_text=_("PNG або JPG до 10 МБ. Можна додати скріншот або фото."),
+    )
     affected_user = forms.ModelChoiceField(
         label=_("Користувач, якого стосується"),
         queryset=User.objects.none(),
@@ -74,6 +87,25 @@ class TicketCreateForm(forms.Form):
         cast(
             forms.ModelChoiceField, self.fields["location_room"]
         ).queryset = Room.objects.filter(is_active=True)
+
+    def clean_description_image(self) -> UploadedFile | None:
+        uploaded_file = cast(
+            UploadedFile | None,
+            self.cleaned_data.get("description_image"),
+        )
+        if uploaded_file is None:
+            return None
+        file_name = uploaded_file.name or ""
+        extension = Path(file_name).suffix.lower().lstrip(".")
+        if extension not in DESCRIPTION_IMAGE_EXTENSIONS:
+            raise ValidationError(_("Підтримуються лише PNG або JPG зображення."))
+        content_type = getattr(uploaded_file, "content_type", "")
+        if content_type and content_type not in DESCRIPTION_IMAGE_CONTENT_TYPES:
+            raise ValidationError(_("Файл має бути PNG або JPG зображенням."))
+        file_size = uploaded_file.size or 0
+        if file_size > MAX_ATTACHMENT_SIZE_BYTES:
+            raise ValidationError(_("Зображення перевищує ліміт 10 МБ."))
+        return uploaded_file
 
 
 class TicketAssignmentForm(forms.Form):
@@ -159,7 +191,7 @@ class TicketStatusChangeForm(forms.Form):
             ALLOWED_STATUS_TRANSITIONS.get(ticket.status.code, set())
         )
         cast(forms.ChoiceField, self.fields["new_status_code"]).choices = [
-            (code, code.replace("_", " ")) for code in allowed_codes
+            (code, display_label(code)) for code in allowed_codes
         ]
 
 

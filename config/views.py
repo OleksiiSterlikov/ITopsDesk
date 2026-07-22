@@ -4,8 +4,15 @@ from __future__ import annotations
 
 from django.core.cache import cache
 from django.db import DEFAULT_DB_ALIAS, connections
-from django.http import HttpRequest, JsonResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.shortcuts import render
 from django.views.decorators.http import require_GET
+
+
+@require_GET
+def home(request: HttpRequest) -> HttpResponse:
+    """Render the public entry point for requesters and staff."""
+    return render(request, "home.html")
 
 
 @require_GET

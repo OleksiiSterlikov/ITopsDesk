@@ -22,19 +22,21 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args: object, **options: object) -> None:
-        it_unit = _organization_unit("IT", "IT Department")
-        service_desk_unit = _organization_unit("IT-SD", "Service Desk", parent=it_unit)
+        it_unit = _organization_unit("IT", "IT-відділ")
+        service_desk_unit = _organization_unit(
+            "IT-SD", "Служба підтримки", parent=it_unit
+        )
         infrastructure_unit = _organization_unit(
             "IT-INF",
-            "Infrastructure",
+            "Інфраструктура",
             parent=it_unit,
         )
 
-        technician_position = _position("TECH", "Technician")
-        manager_position = _position("MGR", "Manager")
+        technician_position = _position("TECH", "Технік")
+        manager_position = _position("MGR", "Менеджер")
 
-        service_desk_team = _team("SD", "Service Desk", service_desk_unit)
-        _team("INF", "Infrastructure", infrastructure_unit)
+        service_desk_team = _team("SD", "Служба підтримки", service_desk_unit)
+        _team("INF", "Інфраструктура", infrastructure_unit)
 
         requester = _user("demo.requester", "requester@example.local")
         technician = _user("demo.technician", "technician@example.local")
@@ -81,12 +83,12 @@ class Command(BaseCommand):
             reason="Demo team lead scope.",
         )
 
-        site = _site("HQ", "Headquarters", it_unit)
-        building = _building(site, "A", "Main Building", it_unit)
-        floor = _floor(building, "02", "Second Floor", 2)
-        room = _room(floor, "201", "Service Room", service_desk_unit)
-        _rack(room, "R1", "Rack 1", infrastructure_unit)
-        _team("OPS", "Operations", infrastructure_unit)
+        site = _site("HQ", "Головний офіс", it_unit)
+        building = _building(site, "A", "Головний корпус", it_unit)
+        floor = _floor(building, "02", "Другий поверх", 2)
+        room = _room(floor, "201", "Сервісна кімната", service_desk_unit)
+        _rack(room, "R1", "Стійка 1", infrastructure_unit)
+        _team("OPS", "Операції", infrastructure_unit)
 
         self.stdout.write(
             self.style.SUCCESS(

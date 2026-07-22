@@ -22,11 +22,11 @@ DEFAULT_VENDORS = [
 ]
 
 DEFAULT_PRODUCTS = [
-    ("MICROSOFT", "Windows Server", "Operating system"),
-    ("MICROSOFT", "Microsoft 365 Apps", "Productivity"),
-    ("ADOBE", "Acrobat", "Document management"),
-    ("JETBRAINS", "PyCharm", "Development tools"),
-    ("ESET", "Endpoint Security", "Security"),
+    ("MICROSOFT", "Windows Server", "Операційна система"),
+    ("MICROSOFT", "Microsoft 365 Apps", "Офісна продуктивність"),
+    ("ADOBE", "Acrobat", "Документообіг"),
+    ("JETBRAINS", "PyCharm", "Інструменти розробки"),
+    ("ESET", "Endpoint Security", "Безпека"),
 ]
 
 

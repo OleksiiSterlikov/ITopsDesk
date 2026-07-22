@@ -13,29 +13,29 @@ from apps.service_desk.models import (
 )
 
 DEFAULT_STATUSES = [
-    (TicketStatusCode.NEW, "New", False, 10),
-    (TicketStatusCode.TRIAGED, "Triaged", False, 20),
-    (TicketStatusCode.ASSIGNED, "Assigned", False, 30),
-    (TicketStatusCode.IN_PROGRESS, "In progress", False, 40),
-    (TicketStatusCode.WAITING_FOR_USER, "Waiting for user", False, 50),
-    (TicketStatusCode.WAITING_FOR_VENDOR, "Waiting for vendor", False, 60),
-    (TicketStatusCode.RESOLVED, "Resolved", False, 70),
-    (TicketStatusCode.CLOSED, "Closed", True, 80),
-    (TicketStatusCode.CANCELLED, "Cancelled", True, 90),
-    (TicketStatusCode.REOPENED, "Reopened", False, 100),
+    (TicketStatusCode.NEW, "Новий", False, 10),
+    (TicketStatusCode.TRIAGED, "Опрацьовано", False, 20),
+    (TicketStatusCode.ASSIGNED, "Призначено", False, 30),
+    (TicketStatusCode.IN_PROGRESS, "У роботі", False, 40),
+    (TicketStatusCode.WAITING_FOR_USER, "Очікує користувача", False, 50),
+    (TicketStatusCode.WAITING_FOR_VENDOR, "Очікує постачальника", False, 60),
+    (TicketStatusCode.RESOLVED, "Вирішено", False, 70),
+    (TicketStatusCode.CLOSED, "Закрито", True, 80),
+    (TicketStatusCode.CANCELLED, "Скасовано", True, 90),
+    (TicketStatusCode.REOPENED, "Відкрито повторно", False, 100),
 ]
 
 DEFAULT_PRIORITIES = [
-    ("LOW", "Low", 1, 480, 4320),
-    ("NORMAL", "Normal", 2, 240, 2880),
-    ("HIGH", "High", 3, 60, 480),
-    ("CRITICAL", "Critical", 4, 15, 240),
+    ("LOW", "Низький", 1, 480, 4320),
+    ("NORMAL", "Звичайний", 2, 240, 2880),
+    ("HIGH", "Високий", 3, 60, 480),
+    ("CRITICAL", "Критичний", 4, 15, 240),
 ]
 
 DEFAULT_CATEGORIES = [
-    ("GENERAL", "General request"),
-    ("INCIDENT", "Incident"),
-    ("ACCESS", "Access request"),
+    ("GENERAL", "Загальна заявка"),
+    ("INCIDENT", "Інцидент"),
+    ("ACCESS", "Запит доступу"),
 ]
 
 

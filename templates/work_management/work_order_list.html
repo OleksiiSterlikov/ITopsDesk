@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui_labels %}
 
 {% block title %}{% translate "Роботи" %} · ITOps Desk{% endblock %}
 
@@ -22,7 +22,7 @@
         <select id="status" name="status">
           <option value="">{% translate "Усі" %}</option>
           {% for value, label in statuses %}
-            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label|ui_label }}</option>
           {% endfor %}
         </select>
       </div>
@@ -50,8 +50,8 @@
               <td><a href="{% url 'work_management:work_order_detail' work_order.pk %}">{{ work_order.number }}</a></td>
               <td>{{ work_order.title }}</td>
               <td>{{ work_order.work_type.name }}</td>
-              <td><span class="badge">{{ work_order.get_status_display }}</span></td>
-              <td>{{ work_order.get_priority_display }}</td>
+              <td><span class="badge">{{ work_order.get_status_display|ui_label }}</span></td>
+              <td>{{ work_order.get_priority_display|ui_label }}</td>
               <td>{{ work_order.ticket.number|default:"-" }}</td>
               <td>{{ work_order.due_at|date:"Y-m-d H:i"|default:"-" }}</td>
             </tr>

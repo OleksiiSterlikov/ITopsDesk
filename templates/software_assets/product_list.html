@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui_labels %}
 
 {% block title %}{% translate "Програмне забезпечення" %} · ITOps Desk{% endblock %}
 
@@ -40,9 +40,9 @@
               <td><a href="{% url 'software_assets:product_detail' product.pk %}">{{ product.name }}</a></td>
               <td>{{ product.vendor.name }}</td>
               <td>{{ product.category|default:"-" }}</td>
-              <td>{{ product.get_licensing_model_display }}</td>
-              <td><span class="badge">{{ product.get_approval_state_display }}</span></td>
-              <td>{{ product.get_support_status_display }}</td>
+              <td>{{ product.get_licensing_model_display|ui_label }}</td>
+              <td><span class="badge">{{ product.get_approval_state_display|ui_label }}</span></td>
+              <td>{{ product.get_support_status_display|ui_label }}</td>
             </tr>
           {% empty %}
             <tr>

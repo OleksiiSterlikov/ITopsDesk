@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import cast
+from collections.abc import Iterable
+from typing import Any, cast
 from uuid import UUID
 
 from django.contrib import messages
@@ -20,6 +21,7 @@ from apps.locations.models import Rack, Room
 from apps.organizations.models import OrganizationUnit, Team
 from apps.service_desk.models import Ticket
 from apps.service_desk.selectors import tickets_visible_to_user
+from apps.ui_labels import localized_choices
 from apps.work_management.forms import (
     WorkLogForm,
     WorkOrderAssignmentForm,
@@ -67,13 +69,17 @@ def work_order_list(request: HttpRequest) -> HttpResponse:
         )
     if status:
         work_orders = work_orders.filter(status=status)
+    status_choices = cast(
+        Iterable[tuple[Any, object]],
+        WorkOrder._meta.get_field("status").choices or [],
+    )
 
     context = {
         "work_orders": work_orders[:100],
         "query": query,
         "selected_status": status,
         "can_create": can_access_work_order_create(user),
-        "statuses": WorkOrder._meta.get_field("status").choices,
+        "statuses": localized_choices(status_choices),
     }
     return render(request, "work_management/work_order_list.html", context)
 
