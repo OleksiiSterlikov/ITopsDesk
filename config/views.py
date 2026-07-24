@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
+
+from django.conf import settings
 from django.core.cache import cache
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -27,6 +31,7 @@ def readiness(request: HttpRequest) -> JsonResponse:
     checks = {
         "database": _database_status(),
         "cache": _cache_status(),
+        "media": _media_storage_status(),
     }
     is_ready = all(status == "ok" for status in checks.values())
     return JsonResponse(
@@ -58,4 +63,29 @@ def _cache_status() -> str:
             return "unavailable"
     except Exception:
         return "unavailable"
+    return "ok"
+
+
+def _media_storage_status() -> str:
+    temporary_path: Path | None = None
+    try:
+        media_root = Path(settings.MEDIA_ROOT)
+        media_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            prefix=".itopsdesk-readiness-",
+            dir=media_root,
+            delete=False,
+        ) as temporary_file:
+            temporary_file.write(b"ok")
+            temporary_path = Path(temporary_file.name)
+        if temporary_path.read_bytes() != b"ok":
+            return "unavailable"
+    except Exception:
+        return "unavailable"
+    finally:
+        if temporary_path is not None:
+            try:
+                temporary_path.unlink(missing_ok=True)
+            except OSError:
+                pass
     return "ok"

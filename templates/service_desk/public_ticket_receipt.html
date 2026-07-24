@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Заявку створено" %} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <h1>{% translate "Заявку створено" %}</h1>
+    <a class="button button--secondary" href="{% url 'service_desk:public_ticket_lookup' %}">{% translate "Перевірити заявку" %}</a>
+  </div>
+
+  <section class="panel">
+    <div class="panel__header">{% translate "Дані для перевірки" %}</div>
+    <div class="panel__body">
+      <dl class="meta-list">
+        <div>
+          <dt>{% translate "Номер заявки" %}</dt>
+          <dd>{{ ticket.number }}</dd>
+        </div>
+        <div>
+          <dt>{% translate "Код доступу" %}</dt>
+          <dd>{{ access_code }}</dd>
+        </div>
+      </dl>
+      <p class="muted">
+        {% translate "Код показано лише зараз. Збережіть номер заявки та код доступу, щоб перевіряти стан звернення без входу." %}
+      </p>
+    </div>
+  </section>
+{% endblock %}

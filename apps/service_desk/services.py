@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import secrets
+import string
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
+from django.conf import settings
+from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ValidationError
 from django.core.files.base import File
@@ -75,6 +78,7 @@ ALLOWED_STATUS_TRANSITIONS: dict[str, set[str]] = {
     },
     TicketStatusCode.CANCELLED: set(),
 }
+PUBLIC_ACCESS_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 @dataclass(frozen=True)
@@ -85,6 +89,14 @@ class AttachmentInput:
     original_filename: str
     content_type: str
     size: int
+
+
+@dataclass(frozen=True)
+class PublicTicketResult:
+    """Created public ticket and the one-time-visible lookup code."""
+
+    ticket: Ticket
+    access_code: str
 
 
 @transaction.atomic
@@ -139,6 +151,92 @@ def create_ticket(
         body=ticket.title,
         recipients=[requester],
     )
+    return ticket
+
+
+@transaction.atomic
+def create_public_ticket(
+    *,
+    requester_name: str,
+    requester_contact: str,
+    title: str,
+    description: str,
+    category: TicketCategory,
+    priority: TicketPriority,
+) -> PublicTicketResult:
+    """Create an anonymous-network ticket with a hashed lookup code."""
+    access_code = _generate_public_access_code()
+    public_requester = get_public_requester_user()
+    ticket = create_ticket(
+        actor=None,
+        requester=public_requester,
+        title=title,
+        description=description,
+        category=category,
+        priority=priority,
+    )
+    ticket.public_requester_name = requester_name
+    ticket.public_requester_contact = requester_contact
+    ticket.public_access_code_hash = make_password(access_code)
+    ticket.full_clean()
+    ticket.save(
+        update_fields=[
+            "public_requester_name",
+            "public_requester_contact",
+            "public_access_code_hash",
+            "updated_at",
+        ]
+    )
+    record_audit_event(
+        actor=None,
+        action="service_desk.ticket.public_created",
+        object_type="service_desk.Ticket",
+        object_id=str(ticket.pk),
+        new_values={"number": ticket.number},
+        reason=_("Public ticket created."),
+    )
+    return PublicTicketResult(ticket=ticket, access_code=access_code)
+
+
+def get_public_requester_user() -> User:
+    """Return the configured system user used as requester for public tickets."""
+    username = settings.SERVICE_DESK_PUBLIC_REQUESTER_USERNAME
+    user, created = User.objects.get_or_create(
+        username=username,
+        defaults={
+            "is_active": False,
+            "first_name": "Public",
+            "last_name": "Requester",
+        },
+    )
+    if created:
+        user.set_unusable_password()
+        user.save(update_fields=["password"])
+    return user
+
+
+def get_public_ticket_by_access_code(
+    *,
+    ticket_number: str,
+    access_code: str,
+) -> Ticket | None:
+    """Return a public ticket only when the number and access code match."""
+    normalized_number = ticket_number.strip().upper()
+    normalized_access_code = normalize_public_access_code(access_code)
+    ticket = (
+        Ticket.objects.select_related(
+            "status",
+            "priority",
+            "queue",
+            "assigned_to",
+        )
+        .filter(number=normalized_number)
+        .first()
+    )
+    if ticket is None or not ticket.public_access_code_hash:
+        return None
+    if not check_password(normalized_access_code, ticket.public_access_code_hash):
+        return None
     return ticket
 
 
@@ -426,6 +524,23 @@ def _generate_ticket_number() -> str:
         if not Ticket.objects.filter(number=number).exists():
             return number
     raise RuntimeError(_("Could not generate a unique ticket number."))
+
+
+def _generate_public_access_code() -> str:
+    left = "".join(secrets.choice(PUBLIC_ACCESS_CODE_ALPHABET) for _ in range(4))
+    right = "".join(secrets.choice(PUBLIC_ACCESS_CODE_ALPHABET) for _ in range(4))
+    return f"{left}-{right}"
+
+
+def normalize_public_access_code(value: str) -> str:
+    compact_value = "".join(
+        character
+        for character in value.upper()
+        if character in string.ascii_uppercase + string.digits
+    )
+    if len(compact_value) == 8:
+        return f"{compact_value[:4]}-{compact_value[4:]}"
+    return value.strip().upper()
 
 
 def _record_history(

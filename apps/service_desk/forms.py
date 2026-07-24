@@ -27,6 +27,25 @@ DESCRIPTION_IMAGE_EXTENSIONS = ["jpeg", "jpg", "png"]
 DESCRIPTION_IMAGE_CONTENT_TYPES = {"image/jpeg", "image/png"}
 
 
+def validate_description_image(
+    uploaded_file: UploadedFile | None,
+) -> UploadedFile | None:
+    """Validate an optional image that supports the ticket description."""
+    if uploaded_file is None:
+        return None
+    file_name = uploaded_file.name or ""
+    extension = Path(file_name).suffix.lower().lstrip(".")
+    if extension not in DESCRIPTION_IMAGE_EXTENSIONS:
+        raise ValidationError(_("Підтримуються лише PNG або JPG зображення."))
+    content_type = getattr(uploaded_file, "content_type", "")
+    if content_type and content_type not in DESCRIPTION_IMAGE_CONTENT_TYPES:
+        raise ValidationError(_("Файл має бути PNG або JPG зображенням."))
+    file_size = uploaded_file.size or 0
+    if file_size > MAX_ATTACHMENT_SIZE_BYTES:
+        raise ValidationError(_("Зображення перевищує ліміт 10 МБ."))
+    return uploaded_file
+
+
 class TicketCreateForm(forms.Form):
     """Validate ticket creation input before delegating to services."""
 
@@ -93,19 +112,73 @@ class TicketCreateForm(forms.Form):
             UploadedFile | None,
             self.cleaned_data.get("description_image"),
         )
-        if uploaded_file is None:
-            return None
-        file_name = uploaded_file.name or ""
-        extension = Path(file_name).suffix.lower().lstrip(".")
-        if extension not in DESCRIPTION_IMAGE_EXTENSIONS:
-            raise ValidationError(_("Підтримуються лише PNG або JPG зображення."))
-        content_type = getattr(uploaded_file, "content_type", "")
-        if content_type and content_type not in DESCRIPTION_IMAGE_CONTENT_TYPES:
-            raise ValidationError(_("Файл має бути PNG або JPG зображенням."))
-        file_size = uploaded_file.size or 0
-        if file_size > MAX_ATTACHMENT_SIZE_BYTES:
-            raise ValidationError(_("Зображення перевищує ліміт 10 МБ."))
-        return uploaded_file
+        return validate_description_image(uploaded_file)
+
+
+class PublicTicketCreateForm(forms.Form):
+    """Validate a public ticket without exposing internal user directories."""
+
+    requester_name = forms.CharField(label=_("Ваше ім'я"), max_length=255)
+    requester_contact = forms.CharField(
+        label=_("Контакт для зворотного зв'язку"),
+        max_length=255,
+        help_text=_("Наприклад: email, телефон, кабінет або внутрішній номер."),
+    )
+    title = forms.CharField(label=_("Тема"), max_length=255)
+    description = forms.CharField(label=_("Опис"), widget=forms.Textarea)
+    description_image = forms.FileField(
+        label=_("Зображення до опису"),
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg"}),
+        help_text=_("PNG або JPG до 10 МБ. Можна додати скріншот або фото."),
+    )
+    category = forms.ModelChoiceField(
+        label=_("Категорія"),
+        queryset=TicketCategory.objects.none(),
+    )
+    priority = forms.ModelChoiceField(
+        label=_("Пріоритет"),
+        queryset=TicketPriority.objects.none(),
+    )
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        cast(
+            forms.ModelChoiceField, self.fields["category"]
+        ).queryset = TicketCategory.objects.filter(is_active=True)
+        priority_queryset = TicketPriority.objects.filter(is_active=True)
+        cast(
+            forms.ModelChoiceField, self.fields["priority"]
+        ).queryset = priority_queryset
+        self.fields["priority"].initial = priority_queryset.filter(
+            code="NORMAL"
+        ).first()
+
+    def clean_requester_name(self) -> str:
+        return cast(str, self.cleaned_data["requester_name"]).strip()
+
+    def clean_requester_contact(self) -> str:
+        return cast(str, self.cleaned_data["requester_contact"]).strip()
+
+    def clean_description_image(self) -> UploadedFile | None:
+        uploaded_file = cast(
+            UploadedFile | None,
+            self.cleaned_data.get("description_image"),
+        )
+        return validate_description_image(uploaded_file)
+
+
+class PublicTicketLookupForm(forms.Form):
+    """Validate a public ticket status lookup request."""
+
+    ticket_number = forms.CharField(label=_("Номер заявки"), max_length=32)
+    access_code = forms.CharField(label=_("Код доступу"), max_length=32)
+
+    def clean_ticket_number(self) -> str:
+        return cast(str, self.cleaned_data["ticket_number"]).strip().upper()
+
+    def clean_access_code(self) -> str:
+        return cast(str, self.cleaned_data["access_code"]).strip().upper()
 
 
 class TicketAssignmentForm(forms.Form):

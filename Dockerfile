@@ -15,7 +15,8 @@ RUN python -m pip install --upgrade pip \
 
 COPY . .
 
-RUN adduser --disabled-password --gecos "" appuser \
+RUN mkdir -p /app/media /app/staticfiles \
+    && adduser --disabled-password --gecos "" appuser \
     && chown -R appuser:appuser /app
 
 USER appuser

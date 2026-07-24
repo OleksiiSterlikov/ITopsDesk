@@ -7,7 +7,11 @@ Initial deployment target: an internal server or virtual machine using Docker Co
 1. Create `.env` from `.env.example` and replace placeholder values.
 2. Run `docker compose up --build`.
 3. Open `http://localhost:8000/health/` to verify the application process.
-4. Open `http://localhost:8000/health/ready/` to verify database and cache readiness.
+4. Open `http://localhost:8000/health/ready/` to verify database, cache and media storage
+   readiness.
+
+Docker Compose runs the `volume-permissions` one-shot service before `web` so the `media_data` and
+`static_data` named volumes are writable by the non-root application user.
 
 ## Production notes
 

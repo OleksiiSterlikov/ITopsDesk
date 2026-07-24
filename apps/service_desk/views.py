@@ -7,6 +7,7 @@ from uuid import UUID
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
 from django.db.models import Q
@@ -18,6 +19,8 @@ from apps.accounts.models import User
 from apps.locations.models import Room
 from apps.organizations.models import OrganizationUnit, Team
 from apps.service_desk.forms import (
+    PublicTicketCreateForm,
+    PublicTicketLookupForm,
     TicketAssignmentForm,
     TicketAttachmentForm,
     TicketCommentForm,
@@ -37,6 +40,7 @@ from apps.service_desk.policies import (
     can_create_ticket,
     can_view_ticket,
     can_work_ticket,
+    public_ticket_intake_enabled,
 )
 from apps.service_desk.selectors import ticket_base_queryset, tickets_visible_to_user
 from apps.service_desk.services import (
@@ -45,7 +49,9 @@ from apps.service_desk.services import (
     assign_ticket,
     attach_ticket_file,
     change_ticket_status,
+    create_public_ticket,
     create_ticket,
+    get_public_ticket_by_access_code,
 )
 
 
@@ -66,6 +72,8 @@ def ticket_list(request: HttpRequest) -> HttpResponse:
         tickets = tickets.filter(
             Q(number__icontains=query)
             | Q(title__icontains=query)
+            | Q(public_requester_name__icontains=query)
+            | Q(public_requester_contact__icontains=query)
             | Q(requester__username__icontains=query)
             | Q(affected_user__username__icontains=query)
         )
@@ -99,9 +107,11 @@ def ticket_list(request: HttpRequest) -> HttpResponse:
     return render(request, "service_desk/ticket_list.html", context)
 
 
-@login_required
 def ticket_create(request: HttpRequest) -> HttpResponse:
     """Create a requester ticket through the service layer."""
+    if not request.user.is_authenticated:
+        return _public_ticket_create(request)
+
     user = _request_user(request)
     if not can_create_ticket(user):
         raise PermissionDenied
@@ -123,25 +133,39 @@ def ticket_create(request: HttpRequest) -> HttpResponse:
             ),
             location_room=cast(Room | None, form.cleaned_data["location_room"]),
         )
-        description_image = cast(
-            UploadedFile | None,
-            form.cleaned_data.get("description_image"),
-        )
-        if description_image is not None:
-            attach_ticket_file(
-                actor=user,
-                ticket=ticket,
-                attachment=AttachmentInput(
-                    file=description_image,
-                    original_filename=description_image.name or "description-image",
-                    content_type=getattr(description_image, "content_type", ""),
-                    size=description_image.size or 0,
-                ),
-            )
+        _attach_description_image(actor=user, ticket=ticket, form=form)
         messages.success(request, "Заявку створено.")
         return redirect("service_desk:ticket_detail", ticket_id=ticket.pk)
 
     return render(request, "service_desk/ticket_form.html", {"form": form})
+
+
+def public_ticket_lookup(request: HttpRequest) -> HttpResponse:
+    """Let public internal-network users check one ticket by number and code."""
+    if not public_ticket_intake_enabled():
+        return redirect_to_login(request.get_full_path())
+
+    form = PublicTicketLookupForm(request.POST or None)
+    ticket: Ticket | None = None
+    if request.method == "POST" and form.is_valid():
+        ticket = get_public_ticket_by_access_code(
+            ticket_number=cast(str, form.cleaned_data["ticket_number"]),
+            access_code=cast(str, form.cleaned_data["access_code"]),
+        )
+        if ticket is None:
+            form.add_error(
+                None,
+                "Заявку не знайдено або код доступу неправильний.",
+            )
+
+    return render(
+        request,
+        "service_desk/public_ticket_lookup.html",
+        {
+            "form": form,
+            "ticket": ticket,
+        },
+    )
 
 
 @login_required
@@ -294,6 +318,61 @@ def _get_ticket_for_action(ticket_id: UUID) -> Ticket:
     return get_object_or_404(
         ticket_base_queryset(),
         pk=ticket_id,
+    )
+
+
+def _public_ticket_create(request: HttpRequest) -> HttpResponse:
+    if not public_ticket_intake_enabled():
+        return redirect_to_login(request.get_full_path())
+
+    form = PublicTicketCreateForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        result = create_public_ticket(
+            requester_name=cast(str, form.cleaned_data["requester_name"]),
+            requester_contact=cast(str, form.cleaned_data["requester_contact"]),
+            title=cast(str, form.cleaned_data["title"]),
+            description=cast(str, form.cleaned_data["description"]),
+            category=cast(TicketCategory, form.cleaned_data["category"]),
+            priority=cast(TicketPriority, form.cleaned_data["priority"]),
+        )
+        _attach_description_image(
+            actor=result.ticket.requester,
+            ticket=result.ticket,
+            form=form,
+        )
+        return render(
+            request,
+            "service_desk/public_ticket_receipt.html",
+            {
+                "ticket": result.ticket,
+                "access_code": result.access_code,
+            },
+        )
+
+    return render(request, "service_desk/public_ticket_form.html", {"form": form})
+
+
+def _attach_description_image(
+    *,
+    actor: User,
+    ticket: Ticket,
+    form: TicketCreateForm | PublicTicketCreateForm,
+) -> None:
+    description_image = cast(
+        UploadedFile | None,
+        form.cleaned_data.get("description_image"),
+    )
+    if description_image is None:
+        return
+    attach_ticket_file(
+        actor=actor,
+        ticket=ticket,
+        attachment=AttachmentInput(
+            file=description_image,
+            original_filename=description_image.name or "description-image",
+            content_type=getattr(description_image, "content_type", ""),
+            size=description_image.size or 0,
+        ),
     )
 
 

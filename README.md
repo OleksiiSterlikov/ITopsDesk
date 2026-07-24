@@ -71,7 +71,14 @@ Service Desk:
 
 ```text
 http://localhost:8000/service-desk/tickets/
+http://localhost:8000/service-desk/tickets/new/
+http://localhost:8000/service-desk/tickets/check/
 ```
+
+Local development enables public internal-network ticket intake by default through
+`SERVICE_DESK_PUBLIC_INTAKE_ENABLED=True`. Anonymous users can create one ticket and later check
+that ticket only by number plus access code. Production settings default this flag to `False`, so
+registered-user-only intake can be restored by disabling the flag.
 
 Asset inventory:
 
@@ -142,6 +149,8 @@ PYTHON=.venv/bin/python make test
 - `docs/plans/0009-production-hardening.md` records the Phase 7 production hardening plan.
 - `docs/plans/0010-mvp-gap-closure.md` records the MVP release-candidate gap closure plan.
 - `docs/plans/0011-post-mvp-backlog.md` records the post-MVP backlog.
+- `docs/plans/0012-public-service-desk-intake.md` records the public internal-network ticket
+  intake plan.
 - `docs/architecture/` contains foundation architecture notes.
 - `docs/operations/` contains deployment, staging dry-run, release gate, backup and monitoring
   notes.

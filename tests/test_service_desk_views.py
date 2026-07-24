@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import Client
+from django.test import Client, override_settings
 from django.urls import reverse
 
 from apps.accounts.models import User
@@ -20,6 +20,7 @@ from apps.service_desk.services import (
     AttachmentInput,
     assign_ticket,
     attach_ticket_file,
+    create_public_ticket,
     create_ticket,
 )
 
@@ -143,6 +144,109 @@ def test_ticket_create_view_uses_service_layer(
     )
     assert ticket.history.filter(event_type="CREATED").exists()
     assert ticket.attachments.filter(original_filename="screenshot.png").exists()
+
+
+@pytest.mark.django_db
+@override_settings(SERVICE_DESK_PUBLIC_REQUESTER_USERNAME="public.view.requester")
+def test_public_ticket_create_view_allows_anonymous_when_enabled(
+    client: Client,
+    service_desk_view_setup: ServiceDeskViewSetup,
+) -> None:
+    response = client.post(
+        reverse("service_desk:ticket_create"),
+        data={
+            "requester_name": "Іван Іваненко",
+            "requester_contact": "ivan@example.local",
+            "title": "Не працює монітор",
+            "description": "Екран не вмикається.",
+            "category": str(service_desk_view_setup.category.pk),
+            "priority": str(service_desk_view_setup.priority.pk),
+        },
+    )
+
+    ticket = Ticket.objects.get(title="Не працює монітор")
+    assert response.status_code == 200
+    assert "Код доступу".encode() in response.content
+    assert ticket.requester.username == "public.view.requester"
+    assert ticket.public_requester_name == "Іван Іваненко"
+    assert ticket.public_requester_contact == "ivan@example.local"
+    assert ticket.public_access_code_hash
+
+
+@pytest.mark.django_db
+def test_public_ticket_detail_shows_public_requester_to_staff(
+    client: Client,
+    service_desk_view_setup: ServiceDeskViewSetup,
+) -> None:
+    result = create_public_ticket(
+        requester_name="Петро",
+        requester_contact="room 12",
+        title="Публічна заявка",
+        description="Потрібна допомога.",
+        category=service_desk_view_setup.category,
+        priority=service_desk_view_setup.priority,
+    )
+    assign_role(
+        actor=None,
+        user=service_desk_view_setup.manager,
+        role=RoleAssignment.BusinessRole.SERVICE_DESK_MANAGER,
+        reason="Service desk manager",
+    )
+
+    client.force_login(service_desk_view_setup.manager)
+    response = client.get(
+        reverse("service_desk:ticket_detail", args=[result.ticket.pk])
+    )
+
+    assert response.status_code == 200
+    assert "Петро".encode() in response.content
+    assert b"room 12" in response.content
+
+
+@pytest.mark.django_db
+def test_public_ticket_lookup_requires_access_code(
+    client: Client,
+    service_desk_view_setup: ServiceDeskViewSetup,
+) -> None:
+    result = create_public_ticket(
+        requester_name="Марія",
+        requester_contact="101",
+        title="Потрібна допомога",
+        description="Не відкривається програма.",
+        category=service_desk_view_setup.category,
+        priority=service_desk_view_setup.priority,
+    )
+    url = reverse("service_desk:public_ticket_lookup")
+
+    wrong_response = client.post(
+        url,
+        data={"ticket_number": result.ticket.number, "access_code": "WRONG"},
+    )
+    correct_response = client.post(
+        url,
+        data={"ticket_number": result.ticket.number, "access_code": result.access_code},
+    )
+
+    assert wrong_response.status_code == 200
+    assert "код доступу неправильний".encode() in wrong_response.content
+    assert correct_response.status_code == 200
+    assert result.ticket.number.encode() in correct_response.content
+    assert "Новий".encode() in correct_response.content
+    assert "Марія".encode() not in correct_response.content
+
+
+@pytest.mark.django_db
+@override_settings(SERVICE_DESK_PUBLIC_INTAKE_ENABLED=False)
+def test_public_ticket_create_and_lookup_redirect_when_disabled(
+    client: Client,
+) -> None:
+    create_response = client.get(reverse("service_desk:ticket_create"))
+    lookup_response = client.get(reverse("service_desk:public_ticket_lookup"))
+
+    assert create_response.status_code == 302
+    assert create_response["Location"].startswith("/accounts/login/")
+    assert lookup_response.status_code == 302
+    assert lookup_response["Location"].startswith("/accounts/login/")
 
 
 @pytest.mark.django_db

@@ -55,6 +55,7 @@
           <tr>
             <th>{% translate "Номер" %}</th>
             <th>{% translate "Тема" %}</th>
+            <th>{% translate "Заявник" %}</th>
             <th>{% translate "Статус" %}</th>
             <th>{% translate "Пріоритет" %}</th>
             <th>{% translate "Черга" %}</th>
@@ -67,6 +68,7 @@
             <tr>
               <td><a href="{% url 'service_desk:ticket_detail' ticket.pk %}">{{ ticket.number }}</a></td>
               <td>{{ ticket.title }}</td>
+              <td>{{ ticket.requester_display_name }}</td>
               <td><span class="badge">{{ ticket.status.name|ui_label }}</span></td>
               <td>{{ ticket.priority.name|ui_label }}</td>
               <td>{{ ticket.queue|default:"-" }}</td>
@@ -75,7 +77,7 @@
             </tr>
           {% empty %}
             <tr>
-              <td colspan="7">{% translate "Заявок не знайдено." %}</td>
+              <td colspan="8">{% translate "Заявок не знайдено." %}</td>
             </tr>
           {% endfor %}
         </tbody>

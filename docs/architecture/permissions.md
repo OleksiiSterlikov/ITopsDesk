@@ -34,6 +34,12 @@ Permission-filtered ticket list/detail querysets start in `apps.service_desk.sel
 Server-rendered Service Desk views call these policies or selectors on the server. APIs added
 later must follow the same boundary.
 
+When `SERVICE_DESK_PUBLIC_INTAKE_ENABLED=True`, anonymous internal-network users may create a
+limited public ticket and check only that ticket by ticket number plus access code. Public access
+does not expose ticket lists, protected attachments, internal comments or staff workflow actions.
+Production settings default this capability to disabled so the deployment can return to
+registered-user-only intake without changing the Service Desk module.
+
 Django admin keeps operational ticket records read-only so administrators cannot silently bypass
 service-layer history, audit and notification workflows. Reference data such as categories,
 priorities, queues and SLA policies remains editable through admin.

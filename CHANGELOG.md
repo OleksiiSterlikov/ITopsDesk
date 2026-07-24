@@ -4,6 +4,8 @@ All notable user-visible changes will be documented in this file.
 
 ## Unreleased
 
+- Added feature-flagged public internal-network Service Desk intake with ticket-number plus access
+  code lookup.
 - Added MVP release gate sign-off, staging dry-run documentation, staging environment template and
   post-MVP backlog planning.
 - Added MVP gap-closure work with confirmed controlled CSV imports for assets, software

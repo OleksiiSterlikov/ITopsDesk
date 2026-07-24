@@ -208,6 +208,21 @@ class Ticket(models.Model):
     number = models.CharField(_("number"), max_length=32, unique=True)
     title = models.CharField(_("title"), max_length=255)
     description = models.TextField(_("description"))
+    public_requester_name = models.CharField(
+        _("public requester name"),
+        max_length=255,
+        blank=True,
+    )
+    public_requester_contact = models.CharField(
+        _("public requester contact"),
+        max_length=255,
+        blank=True,
+    )
+    public_access_code_hash = models.CharField(
+        _("public access code hash"),
+        max_length=128,
+        blank=True,
+    )
     requester = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -320,6 +335,18 @@ class Ticket(models.Model):
 
     def __str__(self) -> str:
         return f"{self.number} - {self.title}"
+
+    @property
+    def requester_display_name(self) -> str:
+        return (
+            self.public_requester_name
+            or self.requester.get_full_name()
+            or self.requester.username
+        )
+
+    @property
+    def requester_contact_display(self) -> str:
+        return self.public_requester_contact or self.requester.email
 
     def delete(
         self,

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load i18n ui_labels %}
+
+{% block title %}{% translate "Перевірити заявку" %} · ITOps Desk{% endblock %}
+
+{% block content %}
+  <div class="page-title">
+    <h1>{% translate "Перевірити заявку" %}</h1>
+    <a class="button button--secondary" href="{% url 'service_desk:ticket_create' %}">{% translate "Залишити заявку" %}</a>
+  </div>
+
+  <form class="panel" method="post">
+    <div class="panel__body">
+      {% csrf_token %}
+      {% include "service_desk/_form_fields.html" %}
+      <button class="button" type="submit">{% translate "Перевірити" %}</button>
+    </div>
+  </form>
+
+  {% if ticket %}
+    <section class="panel">
+      <div class="panel__header">{{ ticket.number }} · {{ ticket.title }}</div>
+      <div class="panel__body">
+        <dl class="meta-list">
+          <div>
+            <dt>{% translate "Статус" %}</dt>
+            <dd><span class="badge">{{ ticket.status.name|ui_label }}</span></dd>
+          </div>
+          <div>
+            <dt>{% translate "Пріоритет" %}</dt>
+            <dd>{{ ticket.priority.name|ui_label }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Створено" %}</dt>
+            <dd>{{ ticket.created_at|date:"Y-m-d H:i" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Оновлено" %}</dt>
+            <dd>{{ ticket.updated_at|date:"Y-m-d H:i" }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Вирішення до" %}</dt>
+            <dd>{{ ticket.resolution_due_at|date:"Y-m-d H:i"|default:"-" }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

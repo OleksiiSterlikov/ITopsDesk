@@ -89,6 +89,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "config.context_processors.public_access",
             ],
         },
     },
@@ -130,6 +131,14 @@ AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "/accounts/login/"
 LOGIN_REDIRECT_URL = "/service-desk/tickets/"
 LOGOUT_REDIRECT_URL = "/accounts/login/"
+SERVICE_DESK_PUBLIC_INTAKE_ENABLED = env_bool(
+    "SERVICE_DESK_PUBLIC_INTAKE_ENABLED",
+    True,
+)
+SERVICE_DESK_PUBLIC_REQUESTER_USERNAME = env(
+    "SERVICE_DESK_PUBLIC_REQUESTER_USERNAME",
+    "itopsdesk.public.requester",
+)
 
 LANGUAGE_CODE = "uk"
 TIME_ZONE = "Europe/Kyiv"

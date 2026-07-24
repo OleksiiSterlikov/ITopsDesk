@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 
 from apps.accounts.models import User
 from apps.organizations.models import RoleAssignment
 from apps.organizations.policies import has_business_role
 from apps.service_desk.models import Ticket, TicketQueue
+
+
+def public_ticket_intake_enabled() -> bool:
+    """Return whether anonymous internal-network ticket intake is enabled."""
+    return bool(settings.SERVICE_DESK_PUBLIC_INTAKE_ENABLED)
 
 
 def can_create_ticket(user: User | AnonymousUser) -> bool:

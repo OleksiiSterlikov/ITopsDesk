@@ -35,7 +35,9 @@ from apps.service_desk.services import (
     assign_ticket,
     attach_ticket_file,
     change_ticket_status,
+    create_public_ticket,
     create_ticket,
+    get_public_ticket_by_access_code,
 )
 
 
@@ -133,6 +135,40 @@ def test_create_ticket_records_sla_history_audit_and_notifications(
             object_id=str(ticket.pk),
         ).count()
         == 2
+    )
+
+
+@pytest.mark.django_db
+@override_settings(SERVICE_DESK_PUBLIC_REQUESTER_USERNAME="public.requester")
+def test_create_public_ticket_hashes_access_code(ticket_setup: TicketSetup) -> None:
+    result = create_public_ticket(
+        requester_name="Олена Петренко",
+        requester_contact="room 42",
+        title="Cannot print from lab",
+        description="Printer is not available.",
+        category=ticket_setup.category,
+        priority=ticket_setup.priority,
+    )
+    ticket = result.ticket
+
+    assert ticket.requester.username == "public.requester"
+    assert not ticket.requester.is_active
+    assert ticket.public_requester_name == "Олена Петренко"
+    assert ticket.public_requester_contact == "room 42"
+    assert result.access_code not in ticket.public_access_code_hash
+    assert (
+        get_public_ticket_by_access_code(
+            ticket_number=ticket.number.lower(),
+            access_code=result.access_code.replace("-", ""),
+        )
+        == ticket
+    )
+    assert (
+        get_public_ticket_by_access_code(
+            ticket_number=ticket.number,
+            access_code="wrong-code",
+        )
+        is None
     )
 
 

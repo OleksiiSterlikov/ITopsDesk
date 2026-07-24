@@ -24,7 +24,10 @@
               <button class="link-button" type="submit">{% translate "Вийти" %}</button>
             </form>
           {% else %}
-            <a href="{% url 'service_desk:ticket_create' %}">{% translate "Залишити заявку" %}</a>
+            {% if service_desk_public_intake_enabled %}
+              <a href="{% url 'service_desk:ticket_create' %}">{% translate "Залишити заявку" %}</a>
+              <a href="{% url 'service_desk:public_ticket_lookup' %}">{% translate "Перевірити заявку" %}</a>
+            {% endif %}
             <a href="{% url 'login' %}">{% translate "Вхід для персоналу" %}</a>
           {% endif %}
         </nav>

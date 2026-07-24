@@ -27,7 +27,11 @@
           </div>
           <div>
             <dt>{% translate "Заявник" %}</dt>
-            <dd>{{ ticket.requester }}</dd>
+            <dd>{{ ticket.requester_display_name }}</dd>
+          </div>
+          <div>
+            <dt>{% translate "Контакт заявника" %}</dt>
+            <dd>{{ ticket.requester_contact_display|default:"-" }}</dd>
           </div>
           <div>
             <dt>{% translate "Виконавець" %}</dt>

@@ -24,6 +24,16 @@ services:
     volumes:
       - redis_data:/data
 
+  volume-permissions:
+    build: .
+    user: root
+    command: >
+      sh -c "mkdir -p /app/media /app/staticfiles &&
+             chown -R appuser:appuser /app/media /app/staticfiles"
+    volumes:
+      - media_data:/app/media
+      - static_data:/app/staticfiles
+
   web:
     build: .
     command: >
@@ -38,6 +48,8 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
     depends_on:
+      volume-permissions:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:

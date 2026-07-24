@@ -12,18 +12,27 @@
         {% translate "Створюйте заявки, відстежуйте виконання робіт і керуйте IT-активами в єдиному робочому просторі." %}
       </p>
       <div class="home-actions">
-        <a class="button" href="{% url 'service_desk:ticket_create' %}">{% translate "Залишити заявку" %}</a>
         {% if user.is_authenticated %}
+          <a class="button" href="{% url 'service_desk:ticket_create' %}">{% translate "Залишити заявку" %}</a>
           <a class="button button--secondary" href="{% url 'service_desk:ticket_list' %}">{% translate "Перейти до заявок" %}</a>
+        {% elif service_desk_public_intake_enabled %}
+          <a class="button" href="{% url 'service_desk:ticket_create' %}">{% translate "Залишити заявку" %}</a>
+          <a class="button button--secondary" href="{% url 'service_desk:public_ticket_lookup' %}">{% translate "Перевірити заявку" %}</a>
         {% else %}
-          <a class="button button--secondary" href="{% url 'login' %}">{% translate "Вхід для адмінів, менеджерів і техперсоналу" %}</a>
+          <a class="button" href="{% url 'login' %}">{% translate "Вхід для адмінів, менеджерів і техперсоналу" %}</a>
         {% endif %}
       </div>
     </div>
   </section>
 
   <section class="home-shortcuts" aria-label="{% translate 'Основні розділи' %}">
-    <a href="{% url 'service_desk:ticket_list' %}">
+    {% if user.is_authenticated %}
+      <a href="{% url 'service_desk:ticket_list' %}">
+    {% elif service_desk_public_intake_enabled %}
+      <a href="{% url 'service_desk:ticket_create' %}">
+    {% else %}
+      <a href="{% url 'login' %}">
+    {% endif %}
       <strong>{% translate "Заявки" %}</strong>
       <span>{% translate "Створення, призначення, коментарі та історія." %}</span>
     </a>
