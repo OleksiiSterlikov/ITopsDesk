@@ -29,7 +29,7 @@ make production-readiness-check
 Review these threats before launch:
 
 - unauthorized access through missing server-side permission checks;
-- overbroad CSV exports of cost, contract, labor-time or secret-reference metadata;
+- overbroad CSV/XLSX exports of cost, contract, labor-time or secret-reference metadata;
 - direct object access to protected attachments or import batches;
 - unsafe confirmed imports that bypass service-layer audit/history workflows;
 - production `DEBUG=True` or missing TLS/cookie security settings;
@@ -41,7 +41,8 @@ Review these threats before launch:
 
 - CI run for the release commit.
 - Docker image build and smoke test output.
-- Controlled CSV import confirmation evidence for assets, software installations and work logs.
+- Controlled CSV/XLSX import preview and confirmation evidence for assets, software installations
+  and work logs.
 - Staging or target dry-run evidence from `docs/operations/staging-dry-run.md`.
 - Migration plan and rollback note.
 - PostgreSQL backup and restore drill result.

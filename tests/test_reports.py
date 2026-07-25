@@ -1,13 +1,19 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
+from io import BytesIO
+from typing import cast
 
 import pytest
+from django.core import mail
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
+from openpyxl import Workbook, load_workbook
 
 from apps.accounts.models import User
 from apps.assets.models import Asset, AssetCategory, Manufacturer
@@ -16,12 +22,16 @@ from apps.audit.models import AuditEvent
 from apps.organizations.models import OrganizationUnit, RoleAssignment
 from apps.organizations.services import assign_role
 from apps.reports.models import (
+    ExchangeStatus,
+    ExportFormat,
     ImportBatch,
     ImportBatchStatus,
     ImportRowStatus,
     ImportType,
     ReportExport,
     ReportType,
+    ScheduledReport,
+    ScheduledReportCadence,
 )
 from apps.reports.policies import (
     can_export_report,
@@ -37,8 +47,10 @@ from apps.reports.selectors import (
 )
 from apps.reports.services import (
     confirm_import_batch,
+    deliver_due_scheduled_reports,
     generate_report_export,
     preview_csv_import,
+    preview_import,
 )
 from apps.service_desk.models import TicketCategory, TicketPriority
 from apps.service_desk.services import create_ticket
@@ -181,6 +193,7 @@ def test_controlled_report_export_records_audit(reports_setup: ReportsSetup) -> 
     )
 
     assert generated.filename.endswith(".csv")
+    assert isinstance(generated.content, str)
     assert "status,count" in generated.content
     assert ReportExport.objects.filter(
         report_type=ReportType.TICKETS_BY_STATUS
@@ -256,6 +269,113 @@ def test_csv_import_preview_records_row_errors_and_duplicates(
     assert can_preview_any_import(reports_setup.manager)
     assert not can_preview_import(reports_setup.outsider, ImportType.ASSETS)
     assert not can_preview_any_import(reports_setup.outsider)
+
+
+@pytest.mark.django_db
+def test_xlsx_export_and_import_preview_are_supported(
+    reports_setup: ReportsSetup,
+) -> None:
+    _create_report_source_data(reports_setup)
+
+    generated = generate_report_export(
+        actor=reports_setup.manager,
+        report_type=ReportType.TICKETS_BY_STATUS,
+        export_format=ExportFormat.XLSX,
+    )
+    workbook = load_workbook(BytesIO(cast(bytes, generated.content)), read_only=True)
+    rows = list(workbook.active.iter_rows(values_only=True))
+
+    import_workbook = Workbook()
+    worksheet = import_workbook.active
+    worksheet.append(["inventory_number", "serial_number"])
+    worksheet.append(["XLSX-IMP-001", "XLSX-SN-001"])
+    output = BytesIO()
+    import_workbook.save(output)
+
+    batch = preview_import(
+        actor=reports_setup.manager,
+        import_type=ImportType.ASSETS,
+        original_filename="assets.xlsx",
+        content=output.getvalue(),
+    )
+
+    assert generated.filename.endswith(".xlsx")
+    assert isinstance(generated.content, bytes)
+    assert rows[0] == ("status", "count")
+    assert batch.file_format == ExportFormat.XLSX
+    assert batch.total_rows == 1
+    assert batch.valid_rows == 1
+
+
+@pytest.mark.django_db
+def test_xlsx_import_preview_rejects_formulas(
+    reports_setup: ReportsSetup,
+) -> None:
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.append(["inventory_number", "serial_number"])
+    worksheet.append(["=1+1", "XLSX-SN-FORMULA"])
+    output = BytesIO()
+    workbook.save(output)
+
+    with pytest.raises(ValidationError):
+        preview_import(
+            actor=reports_setup.manager,
+            import_type=ImportType.ASSETS,
+            original_filename="assets.xlsx",
+            content=output.getvalue(),
+        )
+
+
+@pytest.mark.django_db
+def test_due_scheduled_report_delivery_emails_export_and_updates_state(
+    reports_setup: ReportsSetup,
+) -> None:
+    _create_report_source_data(reports_setup)
+    scheduled_report = ScheduledReport.objects.create(
+        name="Daily ticket status",
+        report_type=ReportType.TICKETS_BY_STATUS,
+        export_format=ExportFormat.XLSX,
+        cadence=ScheduledReportCadence.DAILY,
+        recipients="ops@example.local; audit@example.local",
+        created_by=reports_setup.manager,
+        next_run_at=timezone.now() - timedelta(minutes=1),
+    )
+
+    delivered_count = deliver_due_scheduled_reports()
+
+    scheduled_report.refresh_from_db()
+    assert delivered_count == 1
+    assert scheduled_report.last_delivery_status == ExchangeStatus.COMPLETED
+    assert scheduled_report.last_run_at is not None
+    assert scheduled_report.next_run_at is not None
+    assert len(mail.outbox) == 1
+    assert mail.outbox[0].to == ["ops@example.local", "audit@example.local"]
+    assert mail.outbox[0].attachments[0][0].endswith(".xlsx")
+    assert ReportExport.objects.filter(export_format=ExportFormat.XLSX).exists()
+
+
+@pytest.mark.django_db
+def test_due_scheduled_report_delivery_records_failure_and_continues(
+    reports_setup: ReportsSetup,
+) -> None:
+    scheduled_report = ScheduledReport.objects.create(
+        name="Broken schedule",
+        report_type=ReportType.TICKETS_BY_STATUS,
+        export_format=ExportFormat.CSV,
+        cadence=ScheduledReportCadence.DAILY,
+        recipients="",
+        created_by=reports_setup.manager,
+        next_run_at=timezone.now() - timedelta(minutes=1),
+    )
+
+    delivered_count = deliver_due_scheduled_reports()
+
+    scheduled_report.refresh_from_db()
+    assert delivered_count == 0
+    assert scheduled_report.last_delivery_status == ExchangeStatus.FAILED
+    assert scheduled_report.last_error_message
+    assert len(mail.outbox) == 0
 
 
 @pytest.mark.django_db

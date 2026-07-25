@@ -2,8 +2,8 @@
 
 ## Context
 
-The MVP release candidate is intentionally conservative: CSV-only exchange, safe create-only import
-confirmation, server-rendered workflows and repository-verifiable production gates. This backlog
+The MVP release candidate is intentionally conservative: safe create-only import confirmation,
+server-rendered workflows and repository-verifiable production gates. This backlog
 captures follow-up work that should not block `v0.1.0` unless UAT or DevOps identifies it as a
 launch blocker.
 
@@ -15,8 +15,8 @@ Backlog prepared. No implementation is started in this plan.
 
 ### 1. XLSX dependency decision
 
-Goal: decide whether XLSX import/export is required after MVP and, if so, approve the dependency
-and parser hardening plan.
+Status: initial decision made for `openpyxl` and implemented for controlled import preview/export.
+Remaining goal: expand parser hardening before accepting large external workbooks.
 
 Acceptance notes:
 
@@ -28,7 +28,8 @@ Acceptance notes:
 
 ### 2. Scheduled report delivery
 
-Goal: deliver scheduled report metadata through Celery beat without leaking sensitive fields.
+Status: initial Celery beat delivery is implemented. Remaining goal: add deeper monitoring and
+recipient-specific policy reviews before broad rollout.
 
 Acceptance notes:
 

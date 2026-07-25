@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
-from datetime import date
-from io import StringIO
+from datetime import date, datetime, timedelta
+from io import BytesIO, StringIO
 from typing import Any
 from uuid import UUID
 
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.mail import EmailMessage
 from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
+from openpyxl import Workbook, load_workbook
+from openpyxl.cell.cell import Cell
 
 from apps.accounts.models import User
 from apps.assets.models import (
@@ -36,6 +39,8 @@ from apps.reports.models import (
     ImportRowStatus,
     ImportType,
     ReportExport,
+    ScheduledReport,
+    ScheduledReportCadence,
 )
 from apps.reports.policies import (
     can_confirm_import,
@@ -66,7 +71,7 @@ class GeneratedExport:
     """Generated report export payload."""
 
     export: ReportExport
-    content: str
+    content: str | bytes
     content_type: str
     filename: str
 
@@ -88,11 +93,11 @@ def generate_report_export(
     report_type: str,
     export_format: str = ExportFormat.CSV,
 ) -> GeneratedExport:
-    """Generate a controlled CSV report export and audit metadata."""
+    """Generate a controlled report export and audit metadata."""
     if not can_export_report(actor, report_type):
         raise PermissionDenied
-    if export_format != ExportFormat.CSV:
-        raise ValidationError(_("Only CSV export is supported now."))
+    if export_format not in ExportFormat.values:
+        raise ValidationError(_("Unsupported export format."))
 
     user = actor if isinstance(actor, User) and actor.is_authenticated else None
     all_fields = report_field_names(report_type)
@@ -104,7 +109,7 @@ def generate_report_export(
     if not fields:
         raise PermissionDenied
     rows = report_rows(actor, report_type)
-    filename = _export_filename(report_type)
+    filename = _export_filename(report_type, export_format)
     export = ReportExport.objects.create(
         report_type=report_type,
         export_format=export_format,
@@ -114,7 +119,14 @@ def generate_report_export(
         file_name=filename,
     )
 
-    csv_content = _rows_to_csv(rows, fields)
+    if export_format == ExportFormat.CSV:
+        content: str | bytes = _rows_to_csv(rows, fields)
+        content_type = "text/csv; charset=utf-8"
+    else:
+        content = _rows_to_xlsx(rows, fields, sheet_title=report_title(report_type))
+        content_type = (
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
     export.status = ExchangeStatus.COMPLETED
     export.row_count = len(rows)
     export.completed_at = timezone.now()
@@ -138,8 +150,8 @@ def generate_report_export(
     )
     return GeneratedExport(
         export=export,
-        content=csv_content,
-        content_type="text/csv; charset=utf-8",
+        content=content,
+        content_type=content_type,
         filename=filename,
     )
 
@@ -153,16 +165,44 @@ def preview_csv_import(
     content: str,
 ) -> ImportBatch:
     """Create a CSV import preview without mutating operational records."""
+    return preview_import(
+        actor=actor,
+        import_type=import_type,
+        original_filename=original_filename,
+        content=content,
+        file_format=ExportFormat.CSV,
+    )
+
+
+@transaction.atomic
+def preview_import(
+    *,
+    actor: User,
+    import_type: str,
+    original_filename: str,
+    content: str | bytes,
+    file_format: str | None = None,
+) -> ImportBatch:
+    """Create a CSV/XLSX import preview without mutating operational records."""
     if not can_preview_import(actor, import_type):
         raise PermissionDenied
-    if not original_filename.lower().endswith(".csv"):
-        raise ValidationError(_("Only CSV import preview is supported now."))
     if import_type not in ImportType.values:
         raise ValidationError(_("Unsupported import type."))
+    resolved_format = file_format or _file_format_from_name(original_filename)
+    if resolved_format not in {ExportFormat.CSV, ExportFormat.XLSX}:
+        raise ValidationError(_("Only CSV or XLSX import preview is supported now."))
+    if resolved_format == ExportFormat.CSV and not original_filename.lower().endswith(
+        ".csv"
+    ):
+        raise ValidationError(_("CSV import preview requires a .csv file."))
+    if resolved_format == ExportFormat.XLSX and not original_filename.lower().endswith(
+        ".xlsx"
+    ):
+        raise ValidationError(_("XLSX import preview requires a .xlsx file."))
 
     batch = ImportBatch(
         import_type=import_type,
-        file_format=ExportFormat.CSV,
+        file_format=resolved_format,
         status=ImportBatchStatus.PENDING,
         original_filename=original_filename,
         uploaded_by=actor,
@@ -170,16 +210,16 @@ def preview_csv_import(
     batch.full_clean()
     batch.save()
 
-    reader = csv.DictReader(StringIO(content))
-    if reader.fieldnames is None:
+    rows = _parse_import_rows(content=content, file_format=resolved_format)
+    if not rows:
         batch.status = ImportBatchStatus.FAILED
-        batch.notes = _("CSV header is required.")
+        batch.notes = _("Import header is required.")
         batch.save(update_fields=["status", "notes"])
-        raise ValidationError(_("CSV header is required."))
+        raise ValidationError(_("Import header is required."))
 
     seen_keys: set[str] = set()
     total_rows = valid_rows = invalid_rows = duplicate_rows = 0
-    for row_number, raw_row in enumerate(reader, start=2):
+    for row_number, raw_row in rows:
         total_rows += 1
         raw_data = _clean_raw_row(raw_row)
         normalized_data, errors, matching_key = _validate_preview_row(
@@ -223,7 +263,7 @@ def preview_csv_import(
         object_id=str(batch.pk),
         new_values={
             "import_type": import_type,
-            "file_format": ExportFormat.CSV,
+            "file_format": resolved_format,
             "total_rows": total_rows,
             "valid_rows": valid_rows,
             "invalid_rows": invalid_rows,
@@ -232,6 +272,110 @@ def preview_csv_import(
         reason=_("Import preview created without applying changes."),
     )
     return batch
+
+
+def deliver_scheduled_report(
+    *,
+    scheduled_report: ScheduledReport,
+    now: datetime | None = None,
+) -> ReportExport:
+    """Generate and email one scheduled report delivery."""
+    run_at = now or timezone.now()
+    if not scheduled_report.is_active:
+        raise ValidationError(_("Scheduled report is inactive."))
+
+    recipients: list[str] = []
+    try:
+        recipients = _scheduled_report_recipients(scheduled_report)
+        if not recipients:
+            raise ValidationError(
+                _("Scheduled report requires at least one recipient.")
+            )
+        generated = generate_report_export(
+            actor=scheduled_report.created_by or AnonymousUser(),
+            report_type=scheduled_report.report_type,
+            export_format=scheduled_report.export_format,
+        )
+        message = EmailMessage(
+            subject=_("Scheduled report: %(name)s") % {"name": scheduled_report.name},
+            body=_("The scheduled report is attached."),
+            to=recipients,
+        )
+        attachment_content = generated.content
+        if isinstance(attachment_content, str):
+            attachment_content = attachment_content.encode("utf-8")
+        message.attach(generated.filename, attachment_content, generated.content_type)
+        message.send(fail_silently=False)
+    except Exception as exc:
+        scheduled_report.last_run_at = run_at
+        scheduled_report.last_delivery_status = ExchangeStatus.FAILED
+        scheduled_report.last_error_message = str(exc)
+        scheduled_report.full_clean()
+        scheduled_report.save(
+            update_fields=[
+                "last_run_at",
+                "last_delivery_status",
+                "last_error_message",
+                "updated_at",
+            ]
+        )
+        record_audit_event(
+            actor=scheduled_report.created_by,
+            action="reports.scheduled_report.delivery_failed",
+            object_type="reports.ScheduledReport",
+            object_id=str(scheduled_report.pk),
+            new_values={"error": str(exc)},
+        )
+        raise
+
+    scheduled_report.last_run_at = run_at
+    scheduled_report.next_run_at = _next_run_at(
+        scheduled_report.cadence,
+        from_datetime=run_at,
+    )
+    scheduled_report.last_delivery_status = ExchangeStatus.COMPLETED
+    scheduled_report.last_error_message = ""
+    scheduled_report.full_clean()
+    scheduled_report.save(
+        update_fields=[
+            "last_run_at",
+            "next_run_at",
+            "last_delivery_status",
+            "last_error_message",
+            "updated_at",
+        ]
+    )
+    record_audit_event(
+        actor=scheduled_report.created_by,
+        action="reports.scheduled_report.delivered",
+        object_type="reports.ScheduledReport",
+        object_id=str(scheduled_report.pk),
+        new_values={
+            "report_type": scheduled_report.report_type,
+            "export_format": scheduled_report.export_format,
+            "recipient_count": len(recipients),
+            "report_export_id": str(generated.export.pk),
+        },
+    )
+    return generated.export
+
+
+def deliver_due_scheduled_reports(*, now: datetime | None = None) -> int:
+    """Deliver active scheduled reports due at or before now."""
+    run_at = now or timezone.now()
+    delivered_count = 0
+    for scheduled_report in ScheduledReport.objects.filter(
+        is_active=True,
+        next_run_at__isnull=False,
+        next_run_at__lte=run_at,
+    ).select_related("created_by"):
+        try:
+            deliver_scheduled_report(scheduled_report=scheduled_report, now=run_at)
+        except Exception:
+            continue
+        else:
+            delivered_count += 1
+    return delivered_count
 
 
 @transaction.atomic
@@ -329,6 +473,23 @@ def _rows_to_csv(rows: list[dict[str, Any]], fields: list[str]) -> str:
     return output.getvalue()
 
 
+def _rows_to_xlsx(
+    rows: list[dict[str, Any]],
+    fields: list[str],
+    *,
+    sheet_title: str,
+) -> bytes:
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = (sheet_title or "Report")[:31]
+    worksheet.append(fields)
+    for row in rows:
+        worksheet.append([row.get(field, "") for field in fields])
+    output = BytesIO()
+    workbook.save(output)
+    return output.getvalue()
+
+
 def _allowed_export_fields(
     *,
     actor: User | AnonymousUser,
@@ -346,10 +507,68 @@ def _allowed_export_fields(
     ]
 
 
-def _export_filename(report_type: str) -> str:
+def _export_filename(report_type: str, export_format: str) -> str:
     title = slugify(report_title(report_type)) or report_type.lower()
     timestamp = timezone.now().strftime("%Y%m%d-%H%M%S")
-    return f"{title}-{timestamp}.csv"
+    extension = "xlsx" if export_format == ExportFormat.XLSX else "csv"
+    return f"{title}-{timestamp}.{extension}"
+
+
+def _file_format_from_name(filename: str) -> str:
+    lowered_filename = filename.lower()
+    if lowered_filename.endswith(".csv"):
+        return ExportFormat.CSV
+    if lowered_filename.endswith(".xlsx"):
+        return ExportFormat.XLSX
+    raise ValidationError(_("Only CSV or XLSX import preview is supported now."))
+
+
+def _parse_import_rows(
+    *,
+    content: str | bytes,
+    file_format: str,
+) -> list[tuple[int, dict[str, Any]]]:
+    if file_format == ExportFormat.CSV:
+        if isinstance(content, bytes):
+            content = content.decode("utf-8-sig")
+        reader = csv.DictReader(StringIO(content))
+        if reader.fieldnames is None:
+            return []
+        return [(row_number, raw_row) for row_number, raw_row in enumerate(reader, 2)]
+    if not isinstance(content, bytes):
+        content = content.encode("utf-8")
+    workbook = load_workbook(BytesIO(content), read_only=True, data_only=False)
+    worksheet = workbook.active
+    rows = list(worksheet.iter_rows())
+    if not rows:
+        return []
+    headers = [_xlsx_cell_to_string(cell).strip() for cell in rows[0]]
+    if not any(headers):
+        return []
+    parsed_rows: list[tuple[int, dict[str, Any]]] = []
+    for row_number, cells in enumerate(rows[1:], start=2):
+        raw_row: dict[str, Any] = {}
+        row_has_values = False
+        for index, header in enumerate(headers):
+            if not header:
+                continue
+            cell = cells[index] if index < len(cells) else None
+            value = _xlsx_cell_to_string(cell)
+            if value:
+                row_has_values = True
+            raw_row[header] = value
+        if row_has_values:
+            parsed_rows.append((row_number, raw_row))
+    return parsed_rows
+
+
+def _xlsx_cell_to_string(cell: Cell | None) -> str:
+    if cell is None or cell.value is None:
+        return ""
+    value = cell.value
+    if isinstance(value, str) and value.startswith("="):
+        raise ValidationError(_("XLSX formulas are not allowed in import preview."))
+    return str(value).strip()
 
 
 def _clean_raw_row(raw_row: dict[str, Any]) -> dict[str, str]:
@@ -767,3 +986,21 @@ def _validation_error_text(exc: ValidationError) -> str:
     if hasattr(exc, "messages"):
         return "; ".join(str(message) for message in exc.messages)
     return str(exc)
+
+
+def _scheduled_report_recipients(scheduled_report: ScheduledReport) -> list[str]:
+    return [
+        recipient.strip()
+        for recipient in scheduled_report.recipients.replace(";", ",").split(",")
+        if recipient.strip()
+    ]
+
+
+def _next_run_at(cadence: str, *, from_datetime: datetime) -> datetime:
+    if cadence == ScheduledReportCadence.DAILY:
+        return from_datetime + timedelta(days=1)
+    if cadence == ScheduledReportCadence.WEEKLY:
+        return from_datetime + timedelta(weeks=1)
+    if cadence == ScheduledReportCadence.MONTHLY:
+        return from_datetime + timedelta(days=31)
+    raise ValidationError(_("Unsupported scheduled report cadence."))

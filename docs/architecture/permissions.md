@@ -133,16 +133,9 @@ editable through admin until a service-layer scheduling workflow is added.
 
 ## Current limitations
 
-- The first Service Desk UI slice enforces object-level permissions, but internal API endpoints
-  are not implemented yet.
-- The first Asset UI slice enforces object-level permissions, but internal API endpoints are not
-  implemented yet.
-- The first Software UI slice enforces object-level permissions, but internal API endpoints are not
-  implemented yet.
-- The first Work Management UI slice enforces object-level permissions, but internal API endpoints
-  are not implemented yet.
-- The first Reporting UI slice enforces report and import-preview permissions, but internal API
-  endpoints are not implemented yet.
+- Internal API endpoints now exist for the core MVP workflows, but deeper object-level regression
+  tests should keep expanding as new endpoints are added.
 - UI button visibility must not be treated as authorization.
 - Additional sensitive report fields must be registered with field sensitivity before export.
-- XLSX exchange and scheduled report delivery are not implemented yet.
+- XLSX exchange rejects formulas in import preview; malformed workbook and macro/embedded-object
+  hardening should be expanded before accepting large external files.

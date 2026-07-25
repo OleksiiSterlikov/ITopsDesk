@@ -5,7 +5,6 @@ from __future__ import annotations
 import uuid
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -165,13 +164,6 @@ class ImportBatch(models.Model):
     def __str__(self) -> str:
         return f"{self.import_type} - {self.original_filename}"
 
-    def clean(self) -> None:
-        super().clean()
-        if self.file_format != ExportFormat.CSV:
-            raise ValidationError(
-                {"file_format": _("Only CSV preview is supported now.")}
-            )
-
 
 class ImportPreviewRow(models.Model):
     """Parsed import preview row with row-level errors."""
@@ -221,7 +213,7 @@ class ImportPreviewRow(models.Model):
 
 
 class ScheduledReport(models.Model):
-    """Scheduled report metadata without automatic delivery in this slice."""
+    """Scheduled report metadata and last delivery state."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(_("name"), max_length=255)
@@ -253,6 +245,13 @@ class ScheduledReport(models.Model):
     )
     next_run_at = models.DateTimeField(_("next run at"), null=True, blank=True)
     last_run_at = models.DateTimeField(_("last run at"), null=True, blank=True)
+    last_delivery_status = models.CharField(
+        _("last delivery status"),
+        max_length=20,
+        choices=ExchangeStatus.choices,
+        default=ExchangeStatus.PENDING,
+    )
+    last_error_message = models.TextField(_("last error message"), blank=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 
@@ -263,10 +262,3 @@ class ScheduledReport(models.Model):
 
     def __str__(self) -> str:
         return self.name
-
-    def clean(self) -> None:
-        super().clean()
-        if self.export_format != ExportFormat.CSV:
-            raise ValidationError(
-                {"export_format": _("Only CSV export is supported now.")}
-            )

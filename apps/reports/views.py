@@ -33,7 +33,7 @@ from apps.reports.selectors import (
 from apps.reports.services import (
     confirm_import_batch,
     generate_report_export,
-    preview_csv_import,
+    preview_import,
 )
 from apps.ui_labels import display_label
 
@@ -132,8 +132,8 @@ def import_preview(request: HttpRequest) -> HttpResponse:
         if not can_preview_import(user, import_type):
             raise PermissionDenied
         uploaded_file = form.cleaned_data["file"]
-        content = uploaded_file.read().decode("utf-8-sig")
-        batch = preview_csv_import(
+        content = uploaded_file.read()
+        batch = preview_import(
             actor=user,
             import_type=import_type,
             original_filename=uploaded_file.name,

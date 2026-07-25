@@ -240,6 +240,38 @@ def get_public_ticket_by_access_code(
     return ticket
 
 
+def confirm_ticket_resolution(
+    *,
+    actor: User | AnonymousUser | None,
+    ticket: Ticket,
+    reason: str = "",
+) -> Ticket:
+    """Confirm a resolved ticket and close it."""
+    return change_ticket_status(
+        actor=actor if actor is not None else AnonymousUser(),
+        ticket=ticket,
+        new_status_code=TicketStatusCode.CLOSED,
+        reason=reason or str(_("Requester confirmed resolution.")),
+    )
+
+
+def reopen_ticket_for_requester(
+    *,
+    actor: User | AnonymousUser | None,
+    ticket: Ticket,
+    reason: str,
+) -> Ticket:
+    """Reopen a resolved or closed ticket by requester request."""
+    if not reason.strip():
+        raise ValidationError(_("Reopen reason is required."))
+    return change_ticket_status(
+        actor=actor if actor is not None else AnonymousUser(),
+        ticket=ticket,
+        new_status_code=TicketStatusCode.REOPENED,
+        reason=reason,
+    )
+
+
 @transaction.atomic
 def assign_ticket(
     *,
@@ -307,7 +339,7 @@ def assign_ticket(
 @transaction.atomic
 def change_ticket_status(
     *,
-    actor: User,
+    actor: User | AnonymousUser,
     ticket: Ticket,
     new_status_code: str,
     reason: str,

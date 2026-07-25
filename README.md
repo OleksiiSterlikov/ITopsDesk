@@ -25,11 +25,10 @@ Phase 5 adds the initial Work management foundation: work types, work orders, as
 completed work logs, free-text material usage, preventive maintenance plans and occurrences,
 selectors, policy helpers and first server-rendered workflows.
 
-Phase 6 adds the initial Reporting and controlled exchange foundation: permission-filtered
-dashboard counters, report rows, controlled CSV export metadata, CSV import preview and
-confirmation batches, scheduled report metadata, policy helpers and first server-rendered
-reporting workflows. The MVP release candidate keeps exchange CSV-only; XLSX is deferred until a
-separate dependency and parser-hardening decision.
+Phase 6 adds the Reporting and controlled exchange foundation: permission-filtered dashboard
+counters, report rows, controlled CSV/XLSX export metadata, CSV/XLSX import preview and
+confirmation batches, scheduled report delivery, policy helpers, internal API endpoints and first
+server-rendered reporting workflows.
 
 Phase 7 adds the first production hardening foundation: dependency readiness checks, permission
 matrix verification, production readiness documentation, backup/restore runbook updates and UAT

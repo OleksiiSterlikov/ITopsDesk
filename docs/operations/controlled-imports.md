@@ -1,12 +1,14 @@
 # Controlled imports
 
-Controlled imports are privileged workflows. The MVP release candidate supports CSV preview and
-safe CSV confirmation for create-only or already-matched rows. XLSX is intentionally deferred until
-after MVP because it requires a production dependency decision and additional parser hardening.
+Controlled imports are privileged workflows. The MVP release candidate supports CSV/XLSX preview
+and safe confirmation for create-only or already-matched rows. XLSX support uses `openpyxl` and
+keeps the same preview-first, confirmation-based controls as CSV.
 
 ## Current implemented state
 
-- CSV files can be uploaded for preview.
+- CSV and XLSX files can be uploaded for preview.
+- XLSX preview rejects formulas; malformed workbook and macro/embedded-object hardening should be
+  expanded before accepting large external files.
 - Preview rows are parsed into `ImportPreviewRow` with normalized data, matching keys and
   row-level errors.
 - Duplicate rows are detected within the uploaded payload where practical.
@@ -20,9 +22,9 @@ after MVP because it requires a production dependency decision and additional pa
 - Confirmation is idempotent at the batch level: an already confirmed batch is not applied again.
 - Row-level result metadata is retained on the original `ImportPreviewRow`.
 
-## CSV confirmation behavior
+## Confirmation behavior
 
-Asset CSV confirmation:
+Asset import confirmation:
 
 - matches existing assets by `public_id`, `inventory_number` or normalized `serial_number`;
 - skips already matched assets without changing them;
@@ -31,7 +33,7 @@ Asset CSV confirmation:
 - supports optional `responsible_unit_code`, `hostname`, `mac_address`, `ip_address` and `notes`;
 - does not create external identifiers yet because that requires a dedicated identifier service.
 
-Software installation CSV confirmation:
+Software installation import confirmation:
 
 - matches `SoftwareProduct` by normalized `product_name`, optionally narrowed by `vendor_code`;
 - optionally matches `SoftwareVersion` by normalized `version`;
@@ -40,7 +42,7 @@ Software installation CSV confirmation:
 - marks the source as `IMPORT`;
 - rejects location-only rows until structured location matching is implemented.
 
-Work log CSV confirmation:
+Work log import confirmation:
 
 - requires `work_order_number` or `ticket_number`;
 - requires ISO `work_date`, positive integer `duration_minutes`, `performed_action` and `result`;
@@ -82,7 +84,6 @@ Confirmed import processing must reject:
 - user-controlled file paths;
 - rows that identify target records only by non-unique names;
 - rows that would bypass service-layer audit or history workflows.
-- XLSX files in MVP; use CSV until the XLSX dependency and parser hardening decision is approved.
 
 ## Operational controls
 

@@ -20,8 +20,10 @@ internal APIs added only where they support documented workflows.
   installation, secret-reference and software-to-ticket link backend.
 - `apps.work_management` contains the initial work order, assignment, work log, material usage and
   preventive maintenance foundation.
-- `apps.reports` contains the initial dashboard, controlled report export, CSV import preview and
-  scheduled report metadata foundation.
+- `apps.reports` contains the dashboard, controlled report export, CSV/XLSX import preview and
+  scheduled report delivery foundation.
+- `/api/v1/` exposes the internal API foundation for authenticated core Service Desk, asset,
+  software, work and reporting workflows.
 - `templates/service_desk/` contains the first server-rendered Service Desk workflow screens.
 - `templates/assets/` contains the first server-rendered asset inventory workflow screens.
 - `templates/software_assets/` contains the first server-rendered software catalog, license and

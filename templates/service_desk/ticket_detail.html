@@ -60,6 +60,28 @@
     </section>
 
     <aside>
+      {% if can_requester_close or can_requester_reopen %}
+        <section class="panel">
+          <div class="panel__header">{% translate "Підтвердження заявника" %}</div>
+          <div class="panel__body">
+            {% if can_requester_close %}
+              <form method="post" action="{% url 'service_desk:ticket_requester_close' ticket.pk %}">
+                {% csrf_token %}
+                {% include "service_desk/_form_fields.html" with form=requester_close_form %}
+                <button class="button" type="submit">{% translate "Підтвердити виконання" %}</button>
+              </form>
+            {% endif %}
+            {% if can_requester_reopen %}
+              <form method="post" action="{% url 'service_desk:ticket_requester_reopen' ticket.pk %}">
+                {% csrf_token %}
+                {% include "service_desk/_form_fields.html" with form=requester_reopen_form %}
+                <button class="button button--secondary" type="submit">{% translate "Повернути в роботу" %}</button>
+              </form>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+
       {% if can_assign %}
         <form class="panel" method="post" action="{% url 'service_desk:ticket_assign' ticket.pk %}">
           <div class="panel__header">{% translate "Призначення" %}</div>

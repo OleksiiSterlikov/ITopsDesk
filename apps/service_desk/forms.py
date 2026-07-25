@@ -181,6 +181,43 @@ class PublicTicketLookupForm(forms.Form):
         return cast(str, self.cleaned_data["access_code"]).strip().upper()
 
 
+class PublicTicketResolutionActionForm(PublicTicketLookupForm):
+    """Validate a public requester close/reopen action."""
+
+    action = forms.ChoiceField(
+        choices=[("close", _("Закрити")), ("reopen", _("Повернути в роботу"))],
+        widget=forms.HiddenInput,
+    )
+    reason = forms.CharField(
+        label=_("Причина"),
+        widget=forms.Textarea,
+        required=False,
+    )
+
+    def clean(self) -> dict[str, Any]:
+        cleaned_data = super().clean() or {}
+        if (
+            cleaned_data.get("action") == "reopen"
+            and not str(cleaned_data.get("reason") or "").strip()
+        ):
+            raise forms.ValidationError(_("Вкажіть причину повторного відкриття."))
+        return cleaned_data
+
+
+class RequesterTicketResolutionActionForm(forms.Form):
+    """Validate an authenticated requester close/reopen action."""
+
+    reason = forms.CharField(
+        label=_("Причина"),
+        widget=forms.Textarea(attrs={"rows": 3}),
+        required=False,
+    )
+
+    def __init__(self, *args: Any, require_reason: bool = False, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["reason"].required = require_reason
+
+
 class TicketAssignmentForm(forms.Form):
     """Validate ticket assignment input."""
 

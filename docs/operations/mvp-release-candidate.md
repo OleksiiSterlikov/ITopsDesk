@@ -8,22 +8,22 @@ business UAT.
 
 - Modular Django monolith with PostgreSQL, Redis, Celery and Docker Compose.
 - Completed foundation slices through reporting, controlled exchange and production hardening.
-- Controlled CSV exports, CSV import preview and confirmed CSV imports for assets, software
-  installations and work logs.
-- CSV-only exchange for the MVP release candidate. XLSX is deferred.
+- Controlled CSV/XLSX exports and CSV/XLSX import preview for assets, software installations and
+  work logs.
+- Confirmed imports remain create-only or already-matched skip and require an explicit reason.
 
 ## Repository-verifiable gates
 
 | Gate | Result | Evidence |
 | --- | --- | --- |
-| CI-style PostgreSQL test run | Passed | `DJANGO_TEST_DATABASE=postgres ... .venv/bin/pytest`: 92 passed on PostgreSQL 16 and Redis 7. |
+| CI-style PostgreSQL test run | Passed | `DJANGO_TEST_DATABASE=postgres ... make test`: 112 passed on PostgreSQL 16 and Redis 7 using temporary local test containers. |
 | Formatting and linting | Passed | `PYTHON=.venv/bin/python make format` and `make lint`: Ruff format/check passed. |
-| Type checking | Passed | `PYTHON=.venv/bin/python make typecheck`: mypy passed for 125 source files. |
-| Coverage run | Passed | PostgreSQL-backed `make test-cov`: 92 passed, total coverage 83%. |
+| Type checking | Passed | `PYTHON=.venv/bin/python make typecheck`: mypy passed for 140 source files. |
+| Coverage run | Passed | `PYTHON=.venv/bin/python make test-cov`: 112 passed, total coverage 83%. |
 | Migration check | Passed | `PYTHON=.venv/bin/python make migrations-check`: no changes detected. |
 | Permission matrix check | Passed | `PYTHON=.venv/bin/python make permission-matrix-check`: verification passed. |
 | Security and production readiness checks | Passed | `make security-check` and `make production-readiness-check`: Django deploy check reported no issues. |
-| Docker build and smoke test | Passed | Docker Compose RC project built the web image; `/health/` returned 200, `/health/ready/` returned 200 and `/reports/` returned 302 for anonymous access. |
+| Docker build | Passed | `docker compose build web` built the web image and installed production dependencies including `openpyxl`. |
 | PostgreSQL backup/restore drill | Passed | `pg_dump -Fc` from the RC compose database restored into an isolated PostgreSQL container; restored database had 29 migration records and `manage.py migrate --check` exited successfully. |
 | Local performance smoke | Passed | Five local requests each: `/health/` 200 in about 0.0012-0.0017s, `/health/ready/` 200 in about 0.0022-0.0029s and `/reports/` 302 in about 0.0015-0.0017s. |
 

@@ -168,6 +168,12 @@ CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://localhost:6379/1")
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", "redis://localhost:6379/2")
 CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_TIME_LIMIT = env_int("CELERY_TASK_TIME_LIMIT", 30 * 60)
+CELERY_BEAT_SCHEDULE = {
+    "deliver-due-scheduled-reports": {
+        "task": "apps.reports.tasks.deliver_due_scheduled_reports_task",
+        "schedule": env_int("REPORT_SCHEDULED_DELIVERY_INTERVAL_SECONDS", 300),
+    },
+}
 
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [

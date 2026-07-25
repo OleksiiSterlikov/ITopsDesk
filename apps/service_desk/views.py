@@ -8,11 +8,12 @@ from uuid import UUID
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import UploadedFile
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.models import User
@@ -21,6 +22,8 @@ from apps.organizations.models import OrganizationUnit, Team
 from apps.service_desk.forms import (
     PublicTicketCreateForm,
     PublicTicketLookupForm,
+    PublicTicketResolutionActionForm,
+    RequesterTicketResolutionActionForm,
     TicketAssignmentForm,
     TicketAttachmentForm,
     TicketCommentForm,
@@ -38,6 +41,8 @@ from apps.service_desk.models import (
 from apps.service_desk.policies import (
     can_assign_ticket,
     can_create_ticket,
+    can_requester_close_ticket,
+    can_requester_reopen_ticket,
     can_view_ticket,
     can_work_ticket,
     public_ticket_intake_enabled,
@@ -49,9 +54,11 @@ from apps.service_desk.services import (
     assign_ticket,
     attach_ticket_file,
     change_ticket_status,
+    confirm_ticket_resolution,
     create_public_ticket,
     create_ticket,
     get_public_ticket_by_access_code,
+    reopen_ticket_for_requester,
 )
 
 
@@ -147,15 +154,19 @@ def public_ticket_lookup(request: HttpRequest) -> HttpResponse:
 
     form = PublicTicketLookupForm(request.POST or None)
     ticket: Ticket | None = None
+    public_ticket_number = ""
+    public_access_code = ""
     if request.method == "POST" and form.is_valid():
+        public_ticket_number = cast(str, form.cleaned_data["ticket_number"])
+        public_access_code = cast(str, form.cleaned_data["access_code"])
         ticket = get_public_ticket_by_access_code(
-            ticket_number=cast(str, form.cleaned_data["ticket_number"]),
-            access_code=cast(str, form.cleaned_data["access_code"]),
+            ticket_number=public_ticket_number,
+            access_code=public_access_code,
         )
         if ticket is None:
             form.add_error(
                 None,
-                "Заявку не знайдено або код доступу неправильний.",
+                _("Заявку не знайдено або код доступу неправильний."),
             )
 
     return render(
@@ -164,6 +175,68 @@ def public_ticket_lookup(request: HttpRequest) -> HttpResponse:
         {
             "form": form,
             "ticket": ticket,
+            "public_ticket_number": public_ticket_number,
+            "public_access_code": public_access_code,
+        },
+    )
+
+
+def public_ticket_resolution_action(request: HttpRequest) -> HttpResponse:
+    """Close or reopen a public ticket with number and access code."""
+    if not public_ticket_intake_enabled():
+        return redirect_to_login(request.get_full_path())
+
+    form = PublicTicketResolutionActionForm(request.POST or None)
+    ticket: Ticket | None = None
+    status_message = ""
+    if request.method == "POST" and form.is_valid():
+        ticket = get_public_ticket_by_access_code(
+            ticket_number=cast(str, form.cleaned_data["ticket_number"]),
+            access_code=cast(str, form.cleaned_data["access_code"]),
+        )
+        if ticket is None:
+            form.add_error(None, _("Заявку не знайдено або код доступу неправильний."))
+        else:
+            try:
+                action = cast(str, form.cleaned_data["action"])
+                if action == "close":
+                    confirm_ticket_resolution(
+                        actor=None,
+                        ticket=ticket,
+                        reason=cast(str, form.cleaned_data["reason"]),
+                    )
+                    status_message = _("Виконання заявки підтверджено. Заявку закрито.")
+                else:
+                    reopen_ticket_for_requester(
+                        actor=None,
+                        ticket=ticket,
+                        reason=cast(str, form.cleaned_data["reason"]),
+                    )
+                    status_message = _("Заявку повернуто в роботу.")
+                ticket.refresh_from_db()
+            except ValidationError as exc:
+                form.add_error(
+                    None, "; ".join(str(message) for message in exc.messages)
+                )
+
+    lookup_form = PublicTicketLookupForm(
+        initial={
+            "ticket_number": form.data.get("ticket_number", ""),
+            "access_code": form.data.get("access_code", ""),
+        }
+    )
+    public_ticket_number = str(form.data.get("ticket_number", ""))
+    public_access_code = str(form.data.get("access_code", ""))
+    return render(
+        request,
+        "service_desk/public_ticket_lookup.html",
+        {
+            "form": lookup_form,
+            "action_form": form,
+            "ticket": ticket,
+            "public_status_message": status_message,
+            "public_ticket_number": public_ticket_number,
+            "public_access_code": public_access_code,
         },
     )
 
@@ -182,6 +255,49 @@ def ticket_detail(request: HttpRequest, ticket_id: UUID) -> HttpResponse:
         pk=ticket_id,
     )
     return _render_ticket_detail(request, ticket)
+
+
+@login_required
+@require_POST
+def ticket_requester_close(request: HttpRequest, ticket_id: UUID) -> HttpResponse:
+    """Let the requester confirm a resolved ticket."""
+    user = _request_user(request)
+    ticket = _get_ticket_for_action(ticket_id)
+    if not can_requester_close_ticket(user, ticket):
+        raise PermissionDenied
+    form = RequesterTicketResolutionActionForm(request.POST)
+    if form.is_valid():
+        confirm_ticket_resolution(
+            actor=user,
+            ticket=ticket,
+            reason=cast(str, form.cleaned_data["reason"]),
+        )
+        messages.success(
+            request,
+            _("Виконання заявки підтверджено. Заявку закрито."),
+        )
+    return redirect("service_desk:ticket_detail", ticket_id=ticket.pk)
+
+
+@login_required
+@require_POST
+def ticket_requester_reopen(request: HttpRequest, ticket_id: UUID) -> HttpResponse:
+    """Let the requester reopen a resolved or closed ticket."""
+    user = _request_user(request)
+    ticket = _get_ticket_for_action(ticket_id)
+    if not can_requester_reopen_ticket(user, ticket):
+        raise PermissionDenied
+    form = RequesterTicketResolutionActionForm(request.POST, require_reason=True)
+    if form.is_valid():
+        reopen_ticket_for_requester(
+            actor=user,
+            ticket=ticket,
+            reason=cast(str, form.cleaned_data["reason"]),
+        )
+        messages.success(request, _("Заявку повернуто в роботу."))
+    else:
+        messages.error(request, _("Вкажіть причину повторного відкриття."))
+    return redirect("service_desk:ticket_detail", ticket_id=ticket.pk)
 
 
 @login_required
@@ -406,5 +522,11 @@ def _render_ticket_detail(
         "can_assign": can_assign_ticket(user, ticket),
         "can_work": can_work_ticket(user, ticket),
         "can_view": can_view_ticket(user, ticket),
+        "can_requester_close": can_requester_close_ticket(user, ticket),
+        "can_requester_reopen": can_requester_reopen_ticket(user, ticket),
+        "requester_close_form": RequesterTicketResolutionActionForm(),
+        "requester_reopen_form": RequesterTicketResolutionActionForm(
+            require_reason=True,
+        ),
     }
     return render(request, "service_desk/ticket_detail.html", context)

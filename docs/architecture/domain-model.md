@@ -172,16 +172,16 @@ assets, software assets and work management. The initial report types cover dash
 tickets by status, assets by lifecycle status, software license compliance, work orders by status
 and technician workload.
 
-Controlled CSV exports preserve audit-friendly metadata: actor, report type, export format, row
+Controlled CSV/XLSX exports preserve audit-friendly metadata: actor, report type, export format, row
 count, stable field names, field sensitivity metadata, generated file name and completion status.
 Export payloads intentionally exclude license keys, unmasked secret values, raw attachments and
 authentication data.
 
-CSV import preview records uploaded file metadata and parsed row-level validation results without
-changing operational records. CSV import confirmation adds the actor, timestamp, reason,
+CSV/XLSX import preview records uploaded file metadata and parsed row-level validation results
+without changing operational records. Import confirmation adds the actor, timestamp, reason,
 applied/skipped counts and per-row target/result metadata. The MVP flow is create-only or
 already-matched skip, and applies rows through domain services for assets, software installations
 and work logs.
 
-`ScheduledReport` stores future scheduling metadata only. Automatic Celery beat delivery is not
-implemented in the initial Phase 6 slice.
+`ScheduledReport` stores schedule metadata, recipients and last delivery state. Celery beat runs
+the due-report delivery task on a configurable interval and each generated export is audited.

@@ -20,6 +20,7 @@ from apps.service_desk.services import (
     AttachmentInput,
     assign_ticket,
     attach_ticket_file,
+    change_ticket_status,
     create_public_ticket,
     create_ticket,
 )
@@ -233,6 +234,85 @@ def test_public_ticket_lookup_requires_access_code(
     assert result.ticket.number.encode() in correct_response.content
     assert "Новий".encode() in correct_response.content
     assert "Марія".encode() not in correct_response.content
+
+
+@pytest.mark.django_db
+def test_authenticated_requester_can_confirm_and_reopen_resolved_ticket(
+    client: Client,
+    service_desk_view_setup: ServiceDeskViewSetup,
+) -> None:
+    ticket = _create_ticket(service_desk_view_setup)
+    for status_code in ["TRIAGED", "IN_PROGRESS", "RESOLVED"]:
+        ticket = change_ticket_status(
+            actor=service_desk_view_setup.manager,
+            ticket=ticket,
+            new_status_code=status_code,
+            reason="Prepare requester flow",
+        )
+
+    client.force_login(service_desk_view_setup.requester)
+    close_response = client.post(
+        reverse("service_desk:ticket_requester_close", args=[ticket.pk]),
+        data={"reason": "Виконано."},
+    )
+    ticket.refresh_from_db()
+    reopen_response = client.post(
+        reverse("service_desk:ticket_requester_reopen", args=[ticket.pk]),
+        data={"reason": "Проблема повторилась."},
+    )
+
+    ticket.refresh_from_db()
+    assert close_response.status_code == 302
+    assert reopen_response.status_code == 302
+    assert ticket.status.code == "REOPENED"
+    assert ticket.history.filter(event_type="STATUS_CHANGED").count() >= 2
+
+
+@pytest.mark.django_db
+def test_public_ticket_holder_can_confirm_and_reopen_by_access_code(
+    client: Client,
+    service_desk_view_setup: ServiceDeskViewSetup,
+) -> None:
+    result = create_public_ticket(
+        requester_name="Олена",
+        requester_contact="202",
+        title="Публічна заявка для підтвердження",
+        description="Перевірка публічного flow.",
+        category=service_desk_view_setup.category,
+        priority=service_desk_view_setup.priority,
+    )
+    ticket = result.ticket
+    for status_code in ["TRIAGED", "IN_PROGRESS", "RESOLVED"]:
+        ticket = change_ticket_status(
+            actor=service_desk_view_setup.manager,
+            ticket=ticket,
+            new_status_code=status_code,
+            reason="Prepare public requester flow",
+        )
+
+    close_response = client.post(
+        reverse("service_desk:public_ticket_resolution_action"),
+        data={
+            "ticket_number": ticket.number,
+            "access_code": result.access_code,
+            "action": "close",
+        },
+    )
+    ticket.refresh_from_db()
+    reopen_response = client.post(
+        reverse("service_desk:public_ticket_resolution_action"),
+        data={
+            "ticket_number": ticket.number,
+            "access_code": result.access_code,
+            "action": "reopen",
+            "reason": "Не працює після перевірки.",
+        },
+    )
+
+    ticket.refresh_from_db()
+    assert close_response.status_code == 200
+    assert reopen_response.status_code == 200
+    assert ticket.status.code == "REOPENED"
 
 
 @pytest.mark.django_db

@@ -85,6 +85,19 @@ def can_work_ticket(user: User | AnonymousUser, ticket: Ticket) -> bool:
     return False
 
 
+def can_requester_close_ticket(user: User | AnonymousUser, ticket: Ticket) -> bool:
+    """Return whether a requester can confirm a resolved ticket."""
+    return _is_ticket_requester(user, ticket) and ticket.status.code == "RESOLVED"
+
+
+def can_requester_reopen_ticket(user: User | AnonymousUser, ticket: Ticket) -> bool:
+    """Return whether a requester can reopen a resolved or closed ticket."""
+    return _is_ticket_requester(user, ticket) and ticket.status.code in {
+        "RESOLVED",
+        "CLOSED",
+    }
+
+
 def _has_service_desk_scope(user: User, queue: TicketQueue) -> bool:
     return (
         has_business_role(
@@ -108,3 +121,9 @@ def _has_service_desk_scope(user: User, queue: TicketQueue) -> bool:
             organization_unit=queue.organization_unit,
         )
     )
+
+
+def _is_ticket_requester(user: User | AnonymousUser, ticket: Ticket) -> bool:
+    if not isinstance(user, User) or not user.is_authenticated:
+        return False
+    return ticket.requester_id == user.pk or ticket.affected_user_id == user.pk

@@ -4,6 +4,9 @@ All notable user-visible changes will be documented in this file.
 
 ## Unreleased
 
+- Added internal `/api/v1/` endpoints for core Service Desk, asset, software, work and reporting
+  workflows, plus controlled XLSX exchange, scheduled report delivery and requester
+  confirm/reopen flows.
 - Added feature-flagged public internal-network Service Desk intake with ticket-number plus access
   code lookup.
 - Added MVP release gate sign-off, staging dry-run documentation, staging environment template and

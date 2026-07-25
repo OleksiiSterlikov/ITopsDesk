@@ -21,6 +21,7 @@ urlpatterns = [
         name="logout",
     ),
     path("admin/", admin.site.urls),
+    path("api/v1/", include("config.api_urls")),
     path("assets/", include("apps.assets.urls")),
     path("health/", health, name="health"),
     path("health/ready/", readiness, name="readiness"),

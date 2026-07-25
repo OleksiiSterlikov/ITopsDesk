@@ -18,26 +18,27 @@ class ReportExportForm(forms.Form):
 
     export_format = forms.ChoiceField(
         label=_("Формат"),
-        choices=[(ExportFormat.CSV, "CSV")],
+        choices=[(ExportFormat.CSV, "CSV"), (ExportFormat.XLSX, "XLSX")],
         initial=ExportFormat.CSV,
     )
 
 
 class ImportPreviewForm(forms.Form):
-    """Validate CSV import preview request."""
+    """Validate CSV/XLSX import preview request."""
 
     import_type = forms.ChoiceField(
         label=_("Тип імпорту"),
         choices=localized_choices(ImportType.choices),
     )
-    file = forms.FileField(label=_("CSV файл"))
+    file = forms.FileField(label=_("CSV або XLSX файл"))
 
     def clean_file(self) -> Any:
         uploaded_file = self.cleaned_data["file"]
         if uploaded_file.size > MAX_IMPORT_PREVIEW_SIZE_BYTES:
             raise forms.ValidationError(_("Файл завеликий для попереднього перегляду."))
-        if not uploaded_file.name.lower().endswith(".csv"):
-            raise forms.ValidationError(_("Підтримується лише CSV файл."))
+        file_name = uploaded_file.name.lower()
+        if not (file_name.endswith(".csv") or file_name.endswith(".xlsx")):
+            raise forms.ValidationError(_("Підтримується лише CSV або XLSX файл."))
         return uploaded_file
 
 

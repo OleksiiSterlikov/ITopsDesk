@@ -60,14 +60,14 @@ each item.
 
 - Manager or auditor opens `/reports/`.
 - Report rows are filtered by the user permissions.
-- CSV export succeeds for an allowed report type.
-- CSV export is denied for a report type outside the user role.
-- CSV import preview records valid, invalid and duplicate rows.
+- CSV/XLSX export succeeds for an allowed report type.
+- CSV/XLSX export is denied for a report type outside the user role.
+- CSV/XLSX import preview records valid, invalid and duplicate rows.
 - Import preview does not mutate operational records.
-- Clean CSV import confirmation requires a reason and creates the expected asset, software
+- Clean import confirmation requires a reason and creates the expected asset, software
   installation or work log.
-- CSV import confirmation is denied for invalid or duplicate preview batches.
-- XLSX upload is rejected for the MVP release candidate.
+- Import confirmation is denied for invalid or duplicate preview batches.
+- XLSX import preview rejects formulas.
 
 ## Operations
 
